@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.ts18.desk" android:versionCode="25" android:versionName="1.0.0-beta.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.ts18.desk" android:versionCode="30" android:versionName="1.0.0-beta.2">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="29"/>
  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>

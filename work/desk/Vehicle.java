@@ -97,6 +97,7 @@ final class Vehicle implements LocationListener {
   if(h.command==null&&!h.bound)h.bindControls();
   h.handler.postDelayed(this,1000);
  }};
+ long headingAt;
  public void onLocationChanged(Location l){
   if(!h.live)return;
   callbacks++;
@@ -114,7 +115,10 @@ final class Vehicle implements LocationListener {
   gpsState="精度 "+Math.round(l.getAccuracy())+"m";
   mapCenter=l;
   last=l;fixAt=at;fixes++;
-  if(l.hasBearing()&&l.hasSpeed())heading=Fix.heading(heading,l.getBearing(),l.getSpeed(),l.hasBearingAccuracy()?l.getBearingAccuracyDegrees():0);
+  if(l.hasBearing()&&l.hasSpeed()){
+   float next=Fix.heading(Float.NaN,l.getBearing(),l.getSpeed(),l.hasBearingAccuracy()?l.getBearingAccuracyDegrees():0);
+   if(!Float.isNaN(next)){heading=next;headingAt=at;}
+  }
   refresh();
  }
  public void onProviderEnabled(String p){if(last==null)refresh();}
@@ -128,7 +132,7 @@ final class Vehicle implements LocationListener {
   }
   Integer speed=l.hasSpeed()?Fix.speed(l.getSpeed(),l.getAccuracy(),l.hasSpeedAccuracy()?l.getSpeedAccuracyMetersPerSecond():0):null;
   limit=confirmed.update(fixAt,SystemClock.elapsedRealtime()-fixAt<=2200?limitFor(l,speed):0);
-  push("position",l.getLatitude(),l.getLongitude(),speed,Float.isNaN(heading)?null:heading,maps.active.exists()?"道路匹配中":"内置地图范围外或加载中",l.getAccuracy(),limit);
+  push("position",l.getLatitude(),l.getLongitude(),speed,Float.isNaN(heading)?null:heading,maps.active.exists()?"道路匹配中":"内置地图范围外或加载中",l.getAccuracy(),limit,null,null,fixAt,SystemClock.elapsedRealtime()-fixAt,fixAt-headingAt<=2000);
   maps.request(l.getLatitude(),l.getLongitude());
  }
  void snapshot(){

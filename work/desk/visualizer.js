@@ -64,6 +64,9 @@ const drawBars=(()=>{
  }
 })()
 // No continuous animation loop. One draw for the newest sample only.
+// On the head unit requestAnimationFrame follows display vsync. Keep PC previews at 30.
+const frameBudget=1000/(/Android/i.test(navigator.userAgent)?60:30)
+function frameSlot(time){return Math.floor(time/frameBudget)}
 let barRAF=0,fftAt=0,lastBar=-1000,barDraws=0
 function barsLive(){
  return play&&!calling&&!radio&&!document.hidden&&fftFrame?.length&&performance.now()-fftAt<350
@@ -89,18 +92,47 @@ function paint(){
  }
  drawBars($('#media canvas'),live?fftFrame:null,retain)
 }
-function barTick(){
+function barTick(time=performance.now()){
  barRAF=0
  if(!barsLive())return
- lastBar=performance.now();barDraws++;paint()
+ // A single outstanding callback consumes only the latest FFT sample.
+ if(frameSlot(time)<=frameSlot(lastBar)){
+  barRAF=requestAnimationFrame(barTick)
+  return
+ }
+ lastBar=time;barDraws++;paint()
 }
 function setAnimation(){
  if(document.hidden||radio||calling){clearTimeout(releaseTimer);releaseTimer=releaseLevel=releaseEnd=0}
  if(barsLive()){
-  if(!barRAF&&performance.now()-lastBar>=80)barRAF=requestAnimationFrame(barTick)
+  if(!barRAF&&!streaming(performance.now()))barRAF=requestAnimationFrame(barTick)
   return
  }
  cancelAnimationFrame(barRAF);barRAF=0
  if(!radio&&!document.hidden)paint()
 }
 document.addEventListener('visibilitychange',setAnimation)
+
+// One vsync callback presents both layers. Capture can replace the pending FFT
+// without blocking the next display frame or queuing old samples.
+let streamUntil=0
+function spectrumReady(){
+ streamUntil=performance.now()+200
+ requestDriveFrame()
+}
+function streaming(now){
+ return now<streamUntil&&play&&!calling&&!radio&&!document.hidden
+}
+function drawSpectrum(time){
+ const data=Car.takeSpectrum()
+ if(data){
+  const next=JSON.parse(data)
+  if(!next.length){streamUntil=0;useFFT(null);return}
+  fftFrame=next;fftAt=performance.now();streamUntil=fftAt+200
+ }
+ // The renderer advances rotation and eases heights toward the newest sample.
+ if(barsLive()){
+  cancelAnimationFrame(barRAF)
+  barTick(time)
+ }
+}

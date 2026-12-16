@@ -11,7 +11,8 @@ import local.ts18.mediacheck.CloudCaption;
 
 public class Desk extends Activity {
  Vehicle vehicle;
- int soundSamples,jsErrors;
+ volatile int soundSamples;
+ int jsErrors;
  String systemBars(){
   android.view.WindowInsets insets=web.getRootWindowInsets();
   return " topInset="+(insets==null?-1:insets.getSystemWindowInsetTop())+
@@ -34,17 +35,17 @@ public class Desk extends Activity {
  final Handler handler=new Handler(Looper.getMainLooper());
  final CloudCaption caption=new CloudCaption();
  WebView web;
- long fftBusySince,retryFFT,lastDispatch;
+ long retryFFT,lastDispatch;
  String lastMedia="";
- boolean fftBusy,capturing;
- int fftInterval=80;
- int slowFrames;
- int fastFrames;
+ volatile SpectrumPump pump;
+ static final int FFT_INTERVAL=17;
+ int fftInterval=FFT_INTERVAL;
+ volatile int slowFrames;
+
  boolean live;
  Visualizer mix;
  byte[] fft;
- boolean sentSilence;
- int quiet;
+
  final int[] lo=new int[64],hi=new int[64],peaks=new int[64];
 
  void prepareBands(){
@@ -66,7 +67,7 @@ public class Desk extends Activity {
    int[] size=Visualizer.getCaptureSizeRange();
    fft=new byte[Math.max(size[0],Math.min(size[1],1024))];
    if(mix.getEnabled()||mix.setCaptureSize(fft.length)!=0||mix.setEnabled(true)!=0){endFFT();return;}
-   prepareBands();quiet=0;sentSilence=false;handler.postDelayed(sample,250);
+   prepareBands();handler.post(sample);
   }catch(RuntimeException e){endFFT();}
  }
  final Runnable releaseIdle=()->{
@@ -75,8 +76,9 @@ public class Desk extends Activity {
  void endFFT(){
   handler.removeCallbacks(releaseIdle);
   handler.removeCallbacks(sample);
+  pump=null;
   if(mix!=null){Visualizer old=mix;fftWorker.execute(old::release);}
-  mix=null;fft=null;capturing=false;
+  mix=null;fft=null;
   web.evaluateJavascript("window.useFFT && useFFT(null)",null);
  }
  final Runnable sample=new Runnable(){
@@ -85,29 +87,40 @@ public class Desk extends Activity {
    try{
     long now=SystemClock.elapsedRealtime();
     if(!caption.playing(now)||vehicle.calls!=0||vehicle.source==1){
-     if(!sentSilence)web.evaluateJavascript("window.stopSpectrum && stopSpectrum()",null);
-     sentSilence=true;
+     pump=null;
+     web.evaluateJavascript("window.stopSpectrum && stopSpectrum()",null);
      if(!handler.hasCallbacks(releaseIdle))handler.postDelayed(releaseIdle,5000);
      return;
     }
     handler.removeCallbacks(releaseIdle);
-    if(fftBusy&&now-fftBusySince<350){handler.postDelayed(this,80);return;}
-    if(capturing)return;
-    capturing=true;
-    Visualizer source=mix;
-    byte[] buffer=fft;
-    fftWorker.execute(()->capture(source,buffer));
+    if(pump==null){
+     pump=new SpectrumPump();
+     fftWorker.execute(pump);
+    }
+    // Playback state is owned by the main thread, not the capture clock.
+    handler.postDelayed(this,150);
    }catch(RuntimeException e){endFFT();}
   }
  };
- final java.util.concurrent.ExecutorService fftWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
- void capture(Visualizer source,byte[] fft){
-  try{
-    if(source.getFft(fft)!=0)throw new IllegalStateException();
-    // One outstanding frame at most, so WebView never queues stale spectra.
+ final java.util.concurrent.ScheduledExecutorService fftWorker=java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+ final class SpectrumPump implements Runnable {
+  final Visualizer source=mix;
+  final byte[] buffer=fft;
+  final int[] low=lo.clone(),high=hi.clone();
+  final java.util.concurrent.atomic.AtomicReference<String> latest=new java.util.concurrent.atomic.AtomicReference<>();
+  volatile long lastRead;
+  long lastWake;
+  int quiet;
+  boolean sentSilence;
+  public void run(){
+   if(pump!=this)return;
+   long started=SystemClock.elapsedRealtime();
+   try{
+    if(source.getFft(buffer)!=0)throw new IllegalStateException();
+    byte[] fft=buffer;
     java.util.Arrays.fill(peaks,0);
     for(int i=0;i<64;i++){
-     for(int j=lo[i];j<hi[i];j++){
+     for(int j=low[i];j<high[i];j++){
       int a=fft[j*2],b=fft[j*2+1];
       peaks[i]=Math.max(peaks[i],a*a+b*b);
      }
@@ -122,28 +135,22 @@ public class Desk extends Activity {
     }
     String frame=data.append(']').toString();
     boolean silent=max<4;
-    handler.post(()->{
-     if(!live||source!=mix)return;
-     capturing=false;
-     if(!caption.playing(SystemClock.elapsedRealtime())||vehicle.calls!=0||vehicle.source==1){
-      handler.post(sample);return;
+    if(pump!=this)return;
+    if(!silent)soundSamples++;
+    quiet=silent?quiet+1:0;
+    if(!silent||(!sentSilence&&quiet>=2)){
+     if(latest.getAndSet(silent?"[]":frame)!=null)slowFrames++;
+     long now=SystemClock.elapsedRealtime();
+     if(silent||sentSilence||now-Math.max(lastWake,lastRead)>120){
+      lastWake=now;
+      handler.post(()->{if(pump==this)web.evaluateJavascript("window.spectrumReady && spectrumReady()",null);});
      }
-     if(!silent)soundSamples++;
-     quiet=silent?quiet+1:0;
-     if(!silent||(!sentSilence&&quiet>=2)){
-      fftBusy=true;fftBusySince=SystemClock.elapsedRealtime();
-      web.evaluateJavascript("window.useFFT && useFFT("+(silent?"[]":frame)+")",ignored->{
-       fftBusy=false;
-       long latency=SystemClock.elapsedRealtime()-fftBusySince;
-       if(latency>40){fftInterval=160;slowFrames++;fastFrames=0;}
-       else if(latency<25&&++fastFrames>=12){fftInterval=80;fastFrames=0;}
-       else if(latency>=25)fastFrames=0;
-      });
-      sentSilence=silent;
-     }
-     handler.postDelayed(sample,sentSilence?240:fftInterval);
-    });
-  }catch(RuntimeException ex){handler.post(()->{if(mix==source)endFFT();});}
+     sentSilence=silent;
+    }
+    long elapsed=SystemClock.elapsedRealtime()-started;
+    if(pump==this)fftWorker.schedule(this,sentSilence?240:Math.max(0,FFT_INTERVAL-elapsed),java.util.concurrent.TimeUnit.MILLISECONDS);
+   }catch(RuntimeException ex){handler.post(()->{if(pump==this)endFFT();});}
+  }
  }
  @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
   if(code==1){if(caption.playing(SystemClock.elapsedRealtime()))beginFFT();vehicle.listen();}
@@ -167,7 +174,7 @@ public class Desk extends Activity {
    }
   });
   web.setWebViewClient(new WebViewClient(){
-   @Override public void onPageFinished(WebView view,String url){sentSilence=false;vehicle.ready=true;if(live){vehicle.launcher.refresh();vehicle.loadAssets();vehicle.snapshot();}}
+   @Override public void onPageFinished(WebView view,String url){vehicle.ready=true;if(live){vehicle.launcher.refresh();vehicle.loadAssets();vehicle.snapshot();}}
    @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail details){
     if(!isFinishing())recreate();
     return true;
@@ -200,7 +207,7 @@ public class Desk extends Activity {
     if(mix==null&&vehicle.ready&&caption.playing(now)&&now>=retryFFT){
      retryFFT=now+5000;beginFFT();
     }
-    if(mix!=null&&!capturing&&caption.playing(now)&&!handler.hasCallbacks(sample)){
+    if(mix!=null&&pump==null&&caption.playing(now)&&!handler.hasCallbacks(sample)){
      handler.post(sample);
     }
     JSONArray data=new JSONArray().put(fields[0]).put(fields[1]).put(fields[2])
@@ -218,7 +225,7 @@ public class Desk extends Activity {
  }
  @Override protected void onStop(){
   live=false;vehicle.stop();unbindControls();endFFT();handler.removeCallbacks(poll);unregisterReceiver(receiver);
-  caption.reset();fftBusy=false;lastMedia="";retryFFT=0;
+  caption.reset();lastMedia="";retryFFT=0;
   web.evaluateJavascript("window.receive && receive(null);window.callEvent && callEvent([0, '']);window.position && position([null,null,null,null,'等待定位'])",null);
   web.onPause();web.pauseTimers();super.onStop();
  }
@@ -237,6 +244,12 @@ public class Desk extends Activity {
  void unbindControls(){if(bound)unbindService(connection);bound=false;command=null;}
  void notifyUser(String msg){handler.post(()->{if(live)android.widget.Toast.makeText(this,msg,android.widget.Toast.LENGTH_SHORT).show();});}
  class Controls {
+  @JavascriptInterface public String takeSpectrum(){
+   SpectrumPump current=pump;
+   if(current==null)return null;
+   current.lastRead=SystemClock.elapsedRealtime();
+   return current.latest.getAndSet(null);
+  }
   @JavascriptInterface public String loadMix(){
    return getSharedPreferences("visualizer",MODE_PRIVATE).getString("overrides","{}");
   }

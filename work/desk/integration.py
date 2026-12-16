@@ -97,6 +97,79 @@ function replay(){
  illumination(['night']);check(night,'lamp');illumination(['day']);check(!night,'day')
  options.theme='day';illumination(['night']);check(!night,'manual day')
  options.theme='auto';illumination('manual');check(night,'resume auto');illumination(['day'])
+ // A short east-west road with a known midpoint. Check its projected
+ // centerline, both sides, and the position marker independently of the cache.
+ {
+  const oldNorth=north,ctx=$('#roads').getContext('2d')
+  const alpha=(x,y)=>{
+   const c=ctx.canvas,w=c.wide?1280:840,h=c.wide?720:632
+   return ctx.getImageData(Math.floor(x*c.width/w),Math.floor(y*c.height/h),1,1).data[3]
+  }
+  north=false
+  roadData([-35,138.558,[[2,'Side','',0,60,0,60,20,60,60,60,100,60],[3,'Main','A1',20,-90,110,-90],[0,'Town','',120,135]]])
+  position([-35,138.558,20,0,'',5,50])
+  const names=roadCache.labels
+  check(names.map(v=>v.s).join(',')==='A1,Town,Main,Side','label priority')
+  check(names[3].mid.map(v=>v.x).join(',')==='40,80,10','longest segment first with stable ties')
+  position([-35.00005,138.558,20,44,'',5,50])
+  check(roadCache.labels===names,'reuse projected candidates')
+  roadData([-35,138.558,[[1,'','',70,110,270,110]]])
+  for(const [speed,z] of [[20,1.05],[60,.71],[90,.47]]){
+   for(const [e,b] of [[0,0],[20,90],[45,171],[120,270],[205,322]]){
+    position([-35,138.558+e/(111320*Math.cos(35*Math.PI/180)),speed,b,'',5,0])
+    const a=b*Math.PI/180,sn=Math.sin(a),cs=Math.cos(a)
+    const verifyLine=()=>{
+     const x=397+panX+z*((170-e)*cs+110*sn),y=316+panY+z*(110*cs-(170-e)*sn)
+     check(alpha(x,y)>180&&alpha(x+7*sn,y+7*cs)===0&&alpha(x-7*sn,y-7*cs)===0,'road projection '+[speed,e,b])
+     check(alpha(397+panX,316+panY)===255,'car position')
+     const cv=ctx.canvas,m=$('#map').getBoundingClientRect(),box=$('.compass').getBoundingClientRect()
+     const cx=(box.left+box.width/2-m.left)*1280/m.width,cy=(box.top+box.height/2-m.top)*720/m.height
+     check(Math.abs(cx-72)<1&&Math.abs(cy-548)<1,'compass hit target '+cx+','+cy)
+     const [r,g]=ctx.getImageData(Math.floor((cx-11*sn)*cv.width/(cv.wide?1280:840)),Math.floor((cy-11*cs)*cv.height/(cv.wide?720:632)),1,1).data
+     check(r>220&&g<100&&$('.compass').title==='车头朝上','north indicator '+b)
+    }
+    verifyLine()
+    panX=28;panY=12;renderRoads();verifyLine();centerMap()
+   }
+  }
+  roadData([-35,138.558,[]])
+  check(!alpha(397+.47*(-35*Math.cos(322*Math.PI/180)+110*Math.sin(322*Math.PI/180)),316+.47*(110*Math.cos(322*Math.PI/180)+35*Math.sin(322*Math.PI/180))),'old road cleared')
+  position([null,null,null,null,''])
+  check(!alpha(397,316),'lost fix hides marker')
+  const gps=(m,v,b,t,age=0,valid=true)=>position([-35+m/111320,138.558,v,b,'',5,60,null,null,t,age,valid])
+  const close=(v,n)=>Math.abs(v-n)<.001
+  gps(0,36,0,1000);gps(10,36,0,2000)
+  check(follow&&followFrame&&follow.interval===frameBudget,'moving')
+  const actual=fix.slice()
+  const atTime=ms=>(cameraAt(follow.start+ms).lat+35)*111320
+  check(close(atTime(500),15)&&close(atTime(3000),20),'bounded projection')
+  check(fix.join()===actual.join()&&$('.limit').textContent==='60','real fix retained')
+  follow.start-=1000
+  gps(21,36,359,3000)
+  check(close(atTime(0),20)&&close(atTime(500),26),'small correction')
+  gps(31,36,1,4000)
+  check(Math.abs(follow.turn)<=3,'shortest rotation')
+  gps(42,54,75,5000)
+  check(follow.accel===3&&follow.interval===frameBudget&&follow.correctMs===180,'turn and acceleration')
+  follow.start-=1000  // Let the preceding turn finish before the next 1 Hz sample.
+  gps(46,4,72,6000)
+  check(follow.accel<0&&follow.horizon<200&&follow.interval===frameBudget,'bounded braking')
+  gps(47,0,72,7000);gps(49,0,72,8000)
+  check(!follow&&!followFrame&&close((fix[0]+35)*111320,47),'stop drift')
+  gps(97,0,72,9000)
+  check(pendingJump&&fix[9]===8000&&!$('.limit').textContent,'outlier held')
+  gps(47,0,72,10000)
+  check(!pendingJump&&fix[9]===10000,'normal recovery')
+  gps(97,0,72,11000);gps(98,0,72,12000)
+  check(fix[9]===12000&&!pendingJump,'confirmed jump')
+  gps(102,22,0,13000,650);check(!follow,'stale fix')
+  gps(108,22,0,14000,0,false);check(!follow,'stale heading')
+  gps(114,22,0,15000);check(followFrame,'resume')
+  centerMap();check(!follow&&!followFrame,'manual interrupt')
+  gps(120,22,0,16000);position([null,null,null,null,''])
+  check(!follow&&!followFrame&&!alpha(397,316),'dropout clears motion')
+  north=oldNorth
+ }
  audioSource([8]);roadData(sample)
  const path=sample[2].find(w=>w[1]==='Marion Road'&&w[2]==='A14'&&Math.abs(w[3])<350&&Math.abs(w[4])<350)
  const brg=Math.atan2(path[5]-path[3],path[4]-path[6])*180/Math.PI
@@ -119,7 +192,7 @@ function replay(){
  }
  position([...a,0]);check(!$('.limit').textContent&&getComputedStyle($('.limit')).visibility==='hidden','unknown')
  position([...a,60])
- const old=north;$('.compass').click();check(north!==old,'north');$('.compass').click()
+ const old=north;$('.compass').click();check(north!==old&&dial.north===north&&(!north||dial.rad===0),'north');$('.compass').click()
  position([null,null,null,null,'等待定位']);check($('.num').textContent==='–','lost');check(!$('.limit').textContent&&getComputedStyle($('.limit')).visibility==='hidden','lost limit')
  position([null,null,null,null,'等待 GPS',null,0,sample[0],sample[1]]);check(roadCache&&$('.num').textContent==='–'&&!$('.limit').textContent,'static map')
  position(a);health([2,true,true,'回放样本',12,10,0,'','day',8,true,false])
@@ -143,7 +216,34 @@ function replay(){
  check(queued===barRAF,'coalesced spectrum')
  cancelAnimationFrame(queued);barTick()
  check(!barRAF&&barDraws===1,'no free-running redraw')
- useFFT(samples);check(!barRAF,'80ms budget')
+ useFFT(samples);check(barRAF&&frameBudget===1000/(/Android/i.test(navigator.userAgent)?60:30),'platform frame budget')
+ cancelAnimationFrame(barRAF);barTick(lastBar)
+ check(barRAF&&barDraws===1,'same slot coalesced')
+ const pending=barRAF
+ useFFT(samples);check(barRAF===pending,'one pending frame')
+ cancelAnimationFrame(barRAF);barTick(lastBar+frameBudget+.01)
+ check(barDraws===2&&!barRAF,'next slot draws')
+ // Drive the same animation callback used by Android and check timestamps,
+ // not just the average count. A skipped vsync must never cause catch-up work.
+ {
+  const count=barDraws
+  Car.takeSpectrum=()=>JSON.stringify(samples)
+  position([...a,60,null,null,20000,0,true])
+  position([a[0]+.00009,...a.slice(1),60,null,null,21000,0,true])
+  check(follow&&followFrame,'drive active')
+  const base=Math.max(lastBar,performance.now())+50
+  for(const [i,slot] of [0,1,3,4,6].entries()){
+   spectrumReady()
+   const time=base+slot*frameBudget
+   cancelAnimationFrame(followFrame);driveFrame(time)
+   check(lastRoadDraw===time&&lastBar===time&&barDraws===count+i+1,'paired drive frame '+i)
+   cancelAnimationFrame(followFrame);driveFrame(time)
+   check(barDraws===count+i+1,'no duplicate drive frame')
+  }
+  streamUntil=0;stopFollow();lastDriveSlot=-1;lastBar=performance.now()
+  delete Car.takeSpectrum
+  position(a)
+ }
  const canvas=$('#media canvas'),ctx=canvas.getContext('2d')
  const pixel=(x,y)=>Array.from(ctx.getImageData(x,y,1,1).data)
  const core=pixel(88,88),rim=pixel(88,50)
