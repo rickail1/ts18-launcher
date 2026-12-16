@@ -18,10 +18,14 @@ window.openMix=()=>{
  function update(k,v){
    if(!validMix(k,v))return
    draft[k]=v
-   apply({[k]:{value:v}})
+   values[k]=v
    if(!radio)paint()
  }
- function sync(m){for(const k of mixKeys)update(k,m[k])}
+ function sync(m){
+   draft={...m}
+   for(const k of mixKeys)values[k]=draft[k]
+   if(!radio)paint()
+ }
  function exit(){sync(savedMix);box.remove()}
  function store(){
    const diff=Object.fromEntries(mixKeys.filter(k=>draft[k]!==factoryMix[k]).map(k=>[k,draft[k]]))
@@ -36,7 +40,7 @@ window.openMix=()=>{
  function render(){
   const list=box.querySelector('.mixList');list.innerHTML=''
   for(const [name,fields] of groups){
-   const d=document.createElement('details');d.open=name==='频谱条'
+   const d=document.createElement('details');d.open=name==='鼓点'
    d.innerHTML='<summary>'+name+'</summary>';list.append(d)
    for(const [k,label] of Object.entries(fields)){
     const row=document.createElement('label');d.append(row);row.title=k;row.textContent=label

@@ -48,9 +48,11 @@ public class Desk extends Activity {
 
  final int[] lo=new int[64],hi=new int[64],peaks=new int[64];
 
+ KickDetector kicks;
  void prepareBands(){
   double rate=mix.getSamplingRate()/1000.0;
   if(rate<8000)rate=48000;
+  kicks=new KickDetector(fft.length,rate);
   // Logarithmic spacing from the first resolvable frequency.
   for(int i=0;i<64;i++){
    double start=Math.max(45,rate/fft.length)*Math.pow(16000/Math.max(45,rate/fft.length),i/64.0);
@@ -107,7 +109,28 @@ public class Desk extends Activity {
   final Visualizer source=mix;
   final byte[] buffer=fft;
   final int[] low=lo.clone(),high=hi.clone();
-  final java.util.concurrent.atomic.AtomicReference<String> latest=new java.util.concurrent.atomic.AtomicReference<>();
+  final KickDetector detector=kicks;
+  private StringBuilder pending;
+  private int strongest;
+  private long strongestAt;
+  // Keep the newest spectrum and only the strongest recent onset between draws.
+  synchronized void offer(StringBuilder bands,int onset,long now){
+   if(pending!=null)slowFrames++;
+   pending=bands;
+   if(onset>=strongest||now-strongestAt>80||bands.length()==1){
+    strongest=onset;
+    strongestAt=now;
+   }
+  }
+  synchronized String take(){
+   lastRead=SystemClock.elapsedRealtime();
+   if(pending==null)return null;
+   StringBuilder frame=pending;
+   pending=null;
+   if(frame.length()>1)frame.append(',').append(lastRead-strongestAt<=80?strongest:0);
+   strongest=0;
+   return frame.append(']').toString();
+  }
   volatile long lastRead;
   long lastWake;
   int quiet;
@@ -133,13 +156,14 @@ public class Desk extends Activity {
      data.append(Math.round(Math.sqrt(peaks[i])));
      peaks[i]=0;
     }
-    String frame=data.append(']').toString();
+    int onset=detector.sample(fft,started);
     boolean silent=max<4;
     if(pump!=this)return;
     if(!silent)soundSamples++;
     quiet=silent?quiet+1:0;
     if(!silent||(!sentSilence&&quiet>=2)){
-     if(latest.getAndSet(silent?"[]":frame)!=null)slowFrames++;
+     if(silent)data.setLength(1);
+     offer(data,silent?0:onset,started);
      long now=SystemClock.elapsedRealtime();
      if(silent||sentSilence||now-Math.max(lastWake,lastRead)>120){
       lastWake=now;
@@ -247,8 +271,7 @@ public class Desk extends Activity {
   @JavascriptInterface public String takeSpectrum(){
    SpectrumPump current=pump;
    if(current==null)return null;
-   current.lastRead=SystemClock.elapsedRealtime();
-   return current.latest.getAndSet(null);
+   return current.take();
   }
   @JavascriptInterface public String loadMix(){
    return getSharedPreferences("visualizer",MODE_PRIVATE).getString("overrides","{}");

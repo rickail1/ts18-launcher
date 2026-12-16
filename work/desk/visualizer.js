@@ -8,6 +8,7 @@ const drawBars=(()=>{
  let bassFloor=0,pulse=0
  // Track low-frequency attacks against sustained bass, independent of frame rate.
  function beatOffset(frame,now,retain){
+   pulse=Math.min(pulse,values.kickSize)
    if(!frame){
      bassFloor=0
      pulse*=retain
@@ -15,10 +16,18 @@ const drawBars=(()=>{
    }
    const elapsed=at===null?0:now-at
    if(elapsed>=350)bassFloor=pulse=0
-   let bass=0
-   for(let i=0;i<13;i++)bass=Math.max(bass,frame[i]||0)
-   const attack=Math.max(0,(bass-bassFloor-values.kickGate)/peak)
-   bassFloor+=(bass-bassFloor)*(1-Math.exp(-elapsed/100))
+   // Android sends one onset per batch. Repainting a frame must not retrigger it.
+   let attack
+   if(frame.onset!==undefined){
+    attack=Math.max(0,Math.min(1,(frame.onset-values.kickGate)/67))
+    frame.onset=0
+   }else{
+    // Desktop loopback and older 64-band sources.
+    let bass=0
+    for(let i=0;i<13;i++)bass=Math.max(bass,frame[i]||0)
+    attack=Math.max(0,(bass-bassFloor-values.kickGate)/peak)
+    bassFloor+=(bass-bassFloor)*(1-Math.exp(-elapsed/100))
+   }
    pulse=Math.max(values.kickSize*attack,pulse*Math.exp(-elapsed/values.kickDecay))
    if(pulse<.1)pulse=0
    return pulse
@@ -153,6 +162,7 @@ function drawSpectrum(time){
  if(data){
   const next=JSON.parse(data)
   if(!next.length){streamUntil=0;useFFT(null);return}
+  if(next.length===65)next.onset=next.pop()
   fftFrame=next;fftAt=performance.now();streamUntil=fftAt+200
  }
  // The renderer advances rotation and eases heights toward the newest sample.

@@ -227,7 +227,7 @@ function replay(){
  // not just the average count. A skipped vsync must never cause catch-up work.
  {
   const count=barDraws
-  Car.takeSpectrum=()=>JSON.stringify(samples)
+  Car.takeSpectrum=()=>JSON.stringify([...samples,80])
   position([...a,60,null,null,20000,0,true])
   position([a[0]+.00009,...a.slice(1),60,null,null,21000,0,true])
   check(follow&&followFrame,'drive active')
@@ -236,6 +236,7 @@ function replay(){
    spectrumReady()
    const time=base+slot*frameBudget
    cancelAnimationFrame(followFrame);driveFrame(time)
+   check(fftFrame.length===64&&fftFrame.onset===0,'native onset consumed once')
    check(lastRoadDraw===time&&lastBar===time&&barDraws===count+i+1,'paired drive frame '+i)
    cancelAnimationFrame(followFrame);driveFrame(time)
    check(barDraws===count+i+1,'no duplicate drive frame')
@@ -254,6 +255,14 @@ function replay(){
  treble[42]=120
  drawBars(canvas,treble)
  check(pixel(88,rimY).join()===rim.join(),'treble leaves rim still')
+ const nativeFrame=Array(64).fill(0)
+ nativeFrame.onset=80
+ drawBars(canvas,nativeFrame)
+ check(nativeFrame.onset===0&&pixel(88,rimY-12)[0]<pixel(88,rimY)[0],'captured onset survives a quiet frame')
+ drawBars(canvas,null)
+ drawBars(canvas,nativeFrame)
+ check(pixel(88,rimY).join()===rim.join(),'old onset cannot retrigger')
+ drawBars(canvas,null)
  const kick=Array(64).fill(0)
  kick[7]=120
  drawBars(canvas,kick)
@@ -266,6 +275,28 @@ function replay(){
  fftFrame=treble
  openMix()
  const control=k=>document.querySelector('#carMix label[title="'+k+'"] input')
+ const mixAction=i=>document.querySelectorAll('#carMix .mixActions button')[i].click()
+ const adjust=(key,value)=>{
+  const field=control(key)
+  field.value=value
+  field.oninput()
+ }
+ check(control('kickSize').closest('details').open,'beat settings visible')
+ check(+control('kickSize').value===12&&+control('kickDecay').value===135&&+control('kickGate').value===2,'beat defaults')
+ adjust('kickSize',0)
+ drawBars(canvas,kick)
+ check(pixel(88,rimY).join()===rim.join(),'zero disables kick')
+ adjust('kickDecay',210);adjust('kickGate',8)
+ let savedOverrides
+ Car.saveMix=data=>{savedOverrides=JSON.parse(data);return true}
+ mixAction(2)
+ check(savedOverrides.kickSize===0&&savedOverrides.kickDecay===210&&savedOverrides.kickGate===8,'persist beat controls')
+ openMix();mixAction(0);mixAction(1)
+ openMix()
+ check(+control('kickSize').value===0&&+control('kickDecay').value===210&&+control('kickGate').value===8,'cancel reset')
+ mixAction(0);mixAction(2)
+ check(!Object.keys(savedOverrides).length,'reset clears overrides')
+ openMix()
  check(control('autobarsrotate').checked&&+control('autobarsrotatespeed').value===25,'rotation defaults')
  const radius=control('ringradius')
  check(+radius.value===36,'radius default')

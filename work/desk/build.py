@@ -63,8 +63,8 @@ def page(mixer=True):
     patch('updateProgress()\n}\nfunction skip','if(!inCar)updateProgress()\n}\nfunction skip')
     patch('setInterval(()=>{if(calling===2)','if(!inCar)setInterval(()=>{if(calling===2)')
     if mixer:
-        groups="const groups=[['频谱条',{audiocount:'条数',barwidth:'条宽',barheight:'条高',baropacity:'不透明度',resposive:'响应速度'}],['内圈与旋转',{ringradius:'内圈半径 (px)',autobarsrotate:'自动旋转',autobarsrotatespeed:'转速 (°/秒)'}]]"
-        ranges=bar_ranges
+        groups="const groups=[['鼓点',{kickSize:'放大幅度 (px)',kickDecay:'回落时间 (ms)',kickGate:'触发门槛'}],['频谱条',{audiocount:'条数',barwidth:'条宽',barheight:'条高',baropacity:'不透明度',resposive:'响应速度'}],['内圈与旋转',{ringradius:'内圈半径 (px)',autobarsrotate:'自动旋转',autobarsrotatespeed:'转速 (°/秒)'}]]"
+        ranges={**bar_ranges,**beat_ranges}
         setup=read('mixer.js').replace('/* GROUPS */',groups).replace('/* RANGES */{}',json.dumps(ranges))
         patch(' apply(props)',setup)
         patch('</style>',read('mixer.css')+'</style>')
