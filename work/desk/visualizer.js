@@ -5,6 +5,24 @@ const drawBars=(()=>{
  apply(props)
  let lastCanvas,lastNight,gradient,peak=26,n=0
  let phase=0,at=null,blue=null,blueRadius=-1
+ let bassFloor=0,pulse=0
+ // Track low-frequency attacks against sustained bass, independent of frame rate.
+ function beatOffset(frame,now,retain){
+   if(!frame){
+     bassFloor=0
+     pulse*=retain
+     return pulse
+   }
+   const elapsed=at===null?0:now-at
+   if(elapsed>=350)bassFloor=pulse=0
+   let bass=0
+   for(let i=0;i<13;i++)bass=Math.max(bass,frame[i]||0)
+   const attack=Math.max(0,(bass-bassFloor-values.kickGate)/peak)
+   bassFloor+=(bass-bassFloor)*(1-Math.exp(-elapsed/100))
+   pulse=Math.max(values.kickSize*attack,pulse*Math.exp(-elapsed/values.kickDecay))
+   if(pulse<.1)pulse=0
+   return pulse
+ }
  // Rebuild the cached center only on radius or palette changes.
  function center(radius){
    if(blueRadius===radius)return
@@ -43,12 +61,19 @@ const drawBars=(()=>{
   }
   if(frame)peak=Math.max(20,peak*.98,...frame)
   ctx.clearRect(0,0,176,176)
-  const now=performance.now(),base=p.ringradius
+  const now=performance.now(),radius=p.ringradius
+  const offset=beatOffset(frame,now,retain)
+  const base=radius+offset
   if(frame&&at!==null&&p.autobarsrotate&&now-at<350)
    phase=(phase+(now-at)*p.autobarsrotatespeed*Math.PI/180000)%(2*Math.PI)
   at=frame?now:null
-  center(base)
-  ctx.globalAlpha=1;ctx.drawImage(blue,0,0)
+  center(radius)
+  ctx.globalAlpha=1
+  if(offset){
+   // Scale the existing bitmap so its rim stays 5 px inside the bars.
+   const pad=88*offset/(radius-5)
+   ctx.drawImage(blue,-pad,-pad,176+2*pad,176+2*pad)
+  }else ctx.drawImage(blue,0,0)
   ctx.save();ctx.translate(88,88);ctx.rotate(phase)
   ctx.strokeStyle=gradient;ctx.lineCap='round';ctx.globalAlpha=p.baropacity/100
   ctx.lineWidth=Math.min(p.barwidth*.44,Math.min(304,base*5.85)/n)

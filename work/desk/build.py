@@ -8,6 +8,8 @@ from build_android import build
 desk=Path('work/desk')
 def read(name):return (desk/name).read_text(encoding='utf8')
 bar_ranges=dict(audiocount=[24,128],barwidth=[1,12],barheight=[0,100],baropacity=[10,100],resposive=[0,100],ringradius=[28,64],autobarsrotatespeed=[-60,60])
+beat_defaults=dict(kickSize=12,kickDecay=135,kickGate=2)
+beat_ranges=dict(kickSize=[0,14],kickDecay=[40,450],kickGate=[0,30])
 def defaults():
     d=json.loads(read("drive.json"))
     if (desk/"mix-default.json").is_file():
@@ -15,6 +17,8 @@ def defaults():
         bounds=json.loads(read("workshop/ranges.json"))
         profile=json.loads(read("workshop/profile.json"))
         bounds.update(bar_ranges)
+        bounds.update(beat_ranges)
+        profile.update(beat_defaults)
         profile["ringradius"]=52
         for k,v in saved.items():
             if k not in profile or type(v)!=type(profile[k]) or (k in bounds and not bounds[k][0]<=v<=bounds[k][1]):
@@ -22,6 +26,7 @@ def defaults():
         d.update(saved)
     result={k:d[k] for k in ('audiocount','barwidth','barheight','baropacity','resposive')}
     result.update(ringradius=d.get('ringradius',52),autobarsrotate=d.get('autobarsrotate',True),autobarsrotatespeed=d.get('autobarsrotatespeed',18))
+    result.update({key:d.get(key,value) for key,value in beat_defaults.items()})
     return json.dumps(result)
 def visualizer():
     return read('visualizer.js').replace('/* DRIVE */{}',defaults())
