@@ -1,0 +1,52 @@
+#roads{display:block;touch-action:none}
+.credit{position:absolute;bottom:111px;left:140px;font:12px var(--F);background:var(--glass);border-radius:8px;padding:1px 6px}
+#call .who,.app>span:not(.tile){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.app>span:not(.tile){max-width:86px}
+.sys{width:750px;max-height:530px}
+.sysbody{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-height:400px;overflow:auto;margin-top:18px;touch-action:pan-y}
+.sysbody button{background:var(--rule);border-radius:18px;min-height:62px;overflow-wrap:anywhere;padding:8px 13px}
+.wide{grid-column:1/-1;white-space:pre-line;line-height:1.65}
+.vehicle .fm .freq{font-size:46px;height:150px;letter-spacing:0}
+.vehicle .road{max-width:475px;overflow:hidden;white-space:nowrap;cursor:pointer}
+
+
+#media .title b,#media .title small{display:block;overflow:hidden;text-overflow:clip;white-space:nowrap}
+#media .title span{display:inline-block;white-space:nowrap}
+#media .title b{font-weight:inherit}
+
+.nativeIcon{display:grid;place-items:center;flex:none;overflow:hidden;font-weight:600}
+.nativeIcon img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.dock .app{touch-action:manipulation;-webkit-user-select:none}
+#dockSlots{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#dockSlots button{display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 4px;font-size:18px}
+#dockSlots .tile{width:78px;height:78px}
+#dockSlots span:last-child,#library span:last-child{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sheet .appOverlay{inset:0;background:#040d1e99;backdrop-filter:none;color:#f4f9ff}
+.appPanel{width:960px;border-radius:20px;background:#0c1a2bf7;padding:16px 30px 8px}
+.appPanel header{display:flex;align-items:center;gap:30px;height:66px;font-size:26px;padding:0 10px}
+.appPanel header strong{margin-right:auto;font-weight:500;font-size:30px}
+#exitApps{width:64px;height:60px;font-size:42px}
+#unlink{height:60px;padding:0 12px}
+#unlink[hidden]{display:none}
+#library{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,180px);gap:8px 12px;margin-top:16px;touch-action:none}
+#library button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:21px;min-width:0;padding:6px;border:2px solid transparent;border-radius:12px}
+#library button.assigned,#library button:active{border-color:#50c8ff;background:#3584c325}
+#library .tile{width:116px;height:116px;font-size:42px;filter:none}
+#appPages{display:flex;justify-content:center;align-items:center;min-height:60px;flex-wrap:wrap}
+#appPages button{width:46px;height:54px}
+#appPages button:before{content:'';width:11px;height:11px;border:2px solid #beddff;border-radius:50%}
+#appPages button.current:before{background:#beddff}
+#sheet .allApps{background:linear-gradient(155deg,#10334a,#0a172a 68%,#112b44)}
+.allApps .appPanel{width:1180px;background:none}
+.allApps #library{grid-template-rows:repeat(2,244px)}
+.allApps #library button{font-size:24px;gap:16px}
+.allApps #library .tile{width:150px;height:150px}
+.appOverlay button{transition:none}
+
+#appActions{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#020814a6;touch-action:manipulation}
+#appActions>div{width:416px;border-radius:24px;background:#172638;color:#f7fbff;padding:8px 24px}
+#appActions header{display:flex;align-items:center;gap:16px;font-weight:600;font-size:25px;padding:16px 0}
+#appActions header span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#appActions button{width:100%;font-size:23px;min-height:68px;border-top:1px solid #ffffff24;transition:none}
+#appActions button:active{background:#2c435a}
+#appUninstall{color:#ff998d}

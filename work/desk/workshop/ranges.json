@@ -1,0 +1,210 @@
+{
+ "audiocount": [
+  1,
+  896
+ ],
+ "autobarsrotatespeed": [
+  -20,
+  20
+ ],
+ "autologorotatespeed": [
+  -20,
+  20
+ ],
+ "barcircledistance": [
+  0,
+  500
+ ],
+ "barheight": [
+  0,
+  3000
+ ],
+ "baropacity": [
+  0,
+  100
+ ],
+ "barsarc": [
+  0,
+  360
+ ],
+ "barsrotate": [
+  0,
+  360
+ ],
+ "barwidth": [
+  1,
+  40
+ ],
+ "bassshakemultiplier": [
+  0,
+  25
+ ],
+ "bassshaketolerance": [
+  -100,
+  100
+ ],
+ "bbassmultiplier": [
+  0,
+  800
+ ],
+ "beattolerance": [
+  -50,
+  50
+ ],
+ "blurclkvalue": [
+  0,
+  20
+ ],
+ "blurtxtvalue": [
+  0,
+  20
+ ],
+ "blurvalue": [
+  0,
+  20
+ ],
+ "c1bassmultiplier": [
+  0,
+  800
+ ],
+ "cbassmultiplier": [
+  0,
+  800
+ ],
+ "circlearc": [
+  0,
+  360
+ ],
+ "circleopacity": [
+  0,
+  100
+ ],
+ "circleradius": [
+  0,
+  500
+ ],
+ "circlerotate": [
+  0,
+  360
+ ],
+ "clkbassmultiplier": [
+  0,
+  640
+ ],
+ "clockfont": [
+  1,
+  20
+ ],
+ "clockopacity": [
+  0,
+  100
+ ],
+ "clockpositionx1": [
+  -3000,
+  3000
+ ],
+ "clockpositiony1": [
+  -3000,
+  3000
+ ],
+ "clocksize": [
+  1,
+  500
+ ],
+ "eqpositionx": [
+  -3000,
+  3000
+ ],
+ "eqpositiony": [
+  -3000,
+  3000
+ ],
+ "horizontal": [
+  -3000,
+  3000
+ ],
+ "particlenum": [
+  0,
+  25
+ ],
+ "particlenumaudio": [
+  0,
+  25
+ ],
+ "particleopacity": [
+  0,
+  100
+ ],
+ "particleradius": [
+  0,
+  40
+ ],
+ "resposive": [
+  0,
+  100
+ ],
+ "secondcircleopacity": [
+  0,
+  100
+ ],
+ "secondcircleradius": [
+  0,
+  153
+ ],
+ "slideshowInterval": [
+  1,
+  120
+ ],
+ "textfont": [
+  1,
+  20
+ ],
+ "textopacity": [
+  0,
+  100
+ ],
+ "textpositionx": [
+  -3000,
+  3000
+ ],
+ "textpositiony": [
+  -3000,
+  3000
+ ],
+ "textsize": [
+  1,
+  500
+ ],
+ "txtbassmultiplier": [
+  0,
+  640
+ ],
+ "userdayposx": [
+  -3000,
+  3000
+ ],
+ "userdayposy": [
+  -3000,
+  3000
+ ],
+ "userhrposx": [
+  -3000,
+  3000
+ ],
+ "userhrposy": [
+  -3000,
+  3000
+ ],
+ "userrainbowrotate": [
+  0,
+  128
+ ],
+ "userspectrumrotation": [
+  0,
+  128
+ ],
+ "vertical": [
+  -3000,
+  3000
+ ]
+}

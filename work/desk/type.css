@@ -1,0 +1,22 @@
+@font-face{font-family:DriveLatin;src:url(data:font/woff2;base64,INTER_DATA) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:DriveHan;src:url(data:font/woff2;base64,HAN_DATA) format("woff2");font-weight:100 900;font-display:swap}
+:root,main{--F:DriveLatin,DriveHan,"Noto Sans CJK SC","Noto Sans SC",sans-serif}
+body,body *,svg text,button,input,select,textarea{font-family:var(--F)!important}
+.num,.clock,.unit,.limit,.stamp,.freq,.presets,.date,.who small,#carMix input{font-variant-numeric:tabular-nums}
+.clock{font-weight:600;letter-spacing:-2.8px}
+.speed{padding:0 38px 0 24px}
+.num{font-size:100px;font-weight:610;letter-spacing:-4px}
+.num.three{font-size:94px;letter-spacing:-4px}
+.limit{flex:none;border-width:7px;font-size:36px;font-weight:670;letter-spacing:-1px;padding:0}
+.limit.three{font-size:28px;letter-spacing:-1px}
+.lyric.caption span{font-weight:500}
+.call:not(.live){left:364px;width:420px}.time{gap:16px}
+.velocity{align-items:baseline;gap:12px}
+.num{margin-top:0}
+.unit{font-size:22px;line-height:1;font-weight:550}
+.app{padding-bottom:3px}
+.app .tile{top:1.5px}
+.time{padding-bottom:0}
+.mediaIn:not(.fm) .title,.mediaIn:not(.fm) .source{position:relative;top:-2px}
+.unit{position:relative;top:-1px}
+

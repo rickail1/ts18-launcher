@@ -1,0 +1,12 @@
+Adelaide starter extract, OSM data (c) OpenStreetMap contributors.
+https://www.openstreetmap.org/copyright
+Open Database License 1.0 https://opendatacommons.org/licenses/odbl/1-0/
+Source: https://download.mapsforge.org/maps/v5/australia-oceania/australia.map
+2026-11, regional subset, map base zoom 14. Raw extract provided as assets/adelaide.map under ODbL.
+Mapsforge core, map and map-reader 0.25.0 (unmodified) LGPLv3 with project exception.
+https://github.com/mapsforge/mapsforge/tree/0.25.0
+See COPYING and COPYING.LESSER. Font licenses included with index.html.
+
+Greater Adelaide starter speed grid cropped to map bounds at build time.
+OSM via Geofabrik, https://download.geofabrik.de/australia-oceania/australia.html
+Downloaded speed grids use SA, NT, WA, QLD, NSW (including ACT) and VIC, under ODbL.

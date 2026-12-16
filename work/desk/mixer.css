@@ -1,0 +1,10 @@
+#carMix{position:fixed;inset:3vh auto auto 2vw;width:min(610px,57vw);max-height:94vh;background:#172539fa;color:#eef7ff;border-radius:26px;padding:16px 22px;box-shadow:0 12px 45px #0005;z-index:50;font-size:18px}
+#carMix header,#carMix .mixActions{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#carMix button{font-size:17px;min-height:48px;padding:0 18px;background:#33485f;border-radius:22px}
+#carMix strong{font-size:24px}#carMix .mixActions button:last-child{background:#92eaf5;color:#132437;flex:1}
+#carMix .mixList{overflow:auto;max-height:calc(94vh - 160px);margin:12px 0;touch-action:pan-y}
+#carMix summary{color:#89eaf8;border-top:1px solid #ffffff25;padding:14px 0}
+#carMix label{display:grid;grid-template-columns:150px 1fr 86px;gap:9px;align-items:center;min-height:53px;padding-right:6px}
+#carMix input{accent-color:#81efff;min-width:0;height:40px}
+#carMix input[type=checkbox]{grid-column:3;width:29px;justify-self:end}
+#carMix input[type=number]{background:#2c425c;color:white;border:1px solid #597089;border-radius:10px;font-size:18px;padding:6px}

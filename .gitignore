@@ -1,0 +1,11 @@
+/dist/
+/.local/
+__pycache__/
+*.pyc
+*.apk
+*.idsig
+*.p12
+*.jks
+*.keystore
+*.pass
+local.properties

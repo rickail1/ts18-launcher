@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TS18 · 行车桌面 | iOS</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#101115;font:18px "Segoe UI","Microsoft YaHei",sans-serif;color:#f8f8fa;overflow-x:hidden;user-select:none}button{border:0;color:inherit;background:transparent;font:inherit;cursor:pointer;padding:0;display:grid;place-items:center;transition:transform .15s,background .2s}button:active{transform:scale(.94)}button:focus-visible{outline:3px solid #118bff;outline-offset:2px}
+nav,nav div,.row{display:flex;align-items:center}nav{justify-content:center;gap:16px;flex-wrap:wrap;padding:15px 8px}nav div{border-radius:30px;background:#292a31;padding:4px}nav button{border-radius:40px;padding:9px 20px;font-size:16px;color:#d8d9de}nav .on{background:#f7f7fa;color:#151923;font-weight:600}section{margin:auto;overflow:hidden;position:relative}footer{text-align:center;font-size:14px;color:#bfc1cc;padding:12px 10px 20px}main{width:1280px;height:720px;transform-origin:top left;position:relative;overflow:hidden;isolation:isolate;--fg:#121721;--secondary:#515d70;--glass:#ffffffd9;--lit:#fffffff7;--edge:#ffffffa8;--rule:#1a2c461e;--shade:#212f431f;--blue:#087aff;--bg:#edf0f5;--park:#c9e8cf;--play:#aedbc0;--water:#aadbf9;--line:#ced7e1;--street:#fff;--major:#fff;--hwy:#ffce75;--hEdge:#eaaf55;--land:#758399;--text:#43546a;--stroke:#f6f9fc;--shadow:#34446021;--tint:#ffffff60;--F:"Segoe UI Variable Display","Segoe UI",Arial,sans-serif;color:var(--fg);background:var(--bg)}
+.night{--fg:#f4f6fb;--secondary:#c0c9d9;--glass:#212937de;--lit:#ffffff3b;--edge:#ffffff16;--shade:#0005;--rule:#ffffff25;--blue:#4aa7ff;--bg:#141b26;--park:#183732;--play:#234b40;--water:#133851;--line:#101822;--street:#2b3647;--major:#506078;--hwy:#bc8e52;--hEdge:#5e4c3a;--land:#a1aec2;--text:#e4e9f2;--stroke:#1e2836;--shadow:#03070e66;--tint:#ffffff09}
+.glass{position:absolute;background:linear-gradient(155deg,var(--tint),transparent 55%),var(--glass);border-radius:36px;box-shadow:inset 0 1.6px 1px var(--lit),inset 0 -1px 1px var(--edge),inset 1px 0 1px var(--edge),inset -1px 0 1px var(--edge),0 2px 4px #1d29340c,0 7px 24px var(--shadow);backdrop-filter:blur(19px) saturate(1.4)}
+#map{position:absolute;inset:0;overflow:hidden}#map>svg{display:block}#world,#needle,#vehicle{transition:transform .55s cubic-bezier(.2,.75,.2,1)}#world,#vehicle{transform-origin:397px 316px}#needle{transform-origin:50% 50%}.north #world,.north #vehicle{transform:rotate(32deg)}main:not(.north) #needle{transform:rotate(-32deg)}
+.compass{width:92px;height:92px;border-radius:50%;left:26px;bottom:126px}.compass svg{width:88px;height:88px;display:block;overflow:visible}.compass b{position:absolute;top:4px;left:0;right:0;text-align:center}.road{bottom:131px;left:397px;transform:translateX(-50%);padding:12px 23px 13px 18px;font:600 24px/1.25 var(--F);letter-spacing:-.55px;gap:10px;white-space:nowrap}
+.time{top:22px;left:23px;height:99px;padding:0 25px 2px 21px;gap:21px;border-radius:32px}.clock{font:600 64px/1 var(--F);letter-spacing:-3.4px;font-variant-numeric:tabular-nums}.date{font-size:20px;line-height:1.4;font-weight:600;letter-spacing:-.55px}.date small{display:block;font-size:18px;color:var(--secondary);font-weight:500}
+.speed{width:458px;right:22px;top:22px;height:189px;justify-content:space-between;padding:0 34px 0 18px}
+.velocity{width:278px;text-align:center;display:flex;align-items:baseline;justify-content:center;gap:12px}
+.num{font:680 157px/1 var(--F);letter-spacing:-9px;font-variant-numeric:tabular-nums;margin-top:-20px}.num.three{font-size:125px;letter-spacing:-8px}.unit{font:600 24px/1 var(--F);letter-spacing:-.65px;color:var(--secondary)}
+.limit{display:grid;place-items:center;width:94px;height:94px;border-radius:50%;border:9px solid #f03638;background:white;color:#111317;font:bold 49px/1 Arial;letter-spacing:-2px;padding-right:2px;box-shadow:0 1px 3px #1112,0 0 0 3px #fff}.night .limit{background:#edeef1;box-shadow:0 0 0 3px #edeef1;border-color:#e03439}
+#media{position:absolute;right:22px;top:227px;width:458px;height:369px;border-radius:36px;overflow:hidden;box-shadow:0 8px 26px var(--shade);color:#fff;isolation:isolate}
+#media:after{position:absolute;inset:0;content:"";pointer-events:none;border-radius:inherit;box-shadow:inset 0 1.6px 1px #ffffff65,inset 1px 0 1px #ffffff38,inset -1px -1px 1px #ffffff18}
+.tone{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 2% 0%,#ffa577 0%,transparent 48%),radial-gradient(ellipse at 100% 8%,#995479,transparent 65%),linear-gradient(150deg,#cd6261,#68334e 45%,#292446 86%)}.tone.t1{background:radial-gradient(ellipse at 2% 0%,#5ac7c6,transparent 56%),linear-gradient(145deg,#146665,#173953 64%,#141b37)}.tone.t2{background:radial-gradient(ellipse at 0 0,#8967ea,transparent 58%),linear-gradient(125deg,#40307c,#45335f 58%,#251e3a)}.night .tone{filter:brightness(.76)}
+.mediaIn{height:100%;padding:21px 26px 16px}.cover{width:88px;height:88px;border-radius:17px;overflow:hidden;box-shadow:0 4px 12px #10092532;flex:none}.cover svg{display:block}
+.title{margin-left:18px;line-height:1.35;font-size:29px;font-weight:600;letter-spacing:.2px}.title small{display:block;font-weight:400;font-size:20px;opacity:.84;margin-top:4px}.source{margin-left:auto;gap:4px;color:white;font-size:16px;font-weight:500;background:#ffffff1c;box-shadow:inset 0 1px 1px #fff2;border-radius:19px;padding:7px 12px 7px 9px}
+.lyric{height:86px;margin-top:16px;line-height:1.55;font-size:26px;letter-spacing:.25px;font-weight:500;text-shadow:0 1px 6px #25132b26}.lyric span{display:block;white-space:nowrap}
+.scrub{display:flex;align-items:center;height:25px;width:100%;cursor:pointer;touch-action:none}.progress{position:relative;background:#ffffff4d;border-radius:8px;height:6px;width:100%}.progress div{height:100%;border-radius:8px;background:#fffe;position:relative}.progress div:after{content:"";position:absolute;right:-4px;top:-2px;width:10px;height:10px;border-radius:50%;background:white}
+.stamp{justify-content:space-between;font:500 17px/1.1 var(--F);opacity:.85;font-variant-numeric:tabular-nums}
+.controls{justify-content:center;gap:40px;margin-top:5px}.controls button{height:68px;width:68px;border-radius:50%}.controls .primary{background:#fff;color:#35243e;box-shadow:0 2px 6px #180c2a20}
+.dock{left:22px;bottom:17px;right:22px;height:93px;justify-content:space-evenly;padding:0 8px;border-radius:35px}.app{position:relative;height:76px;display:flex;gap:11px;padding:0 14px;font-weight:600;font-size:20px;letter-spacing:-.4px;border-radius:26px}.tile{width:54px;height:54px;position:relative;filter:drop-shadow(0 2px 2px #1b253522)}.tile svg{width:100%;height:100%;display:block}.divider{height:39px;width:1px;background:var(--rule)}.app.selected{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.call{position:absolute;top:22px;left:338px;width:446px;height:99px;box-shadow:0 7px 23px #0003,inset 0 1px 1px #ffffff35;background:linear-gradient(140deg,#24242a,#08090d);border-radius:50px;padding:0 18px;gap:12px;color:#fff}.call.live{height:72px;top:34px;width:340px;left:376px}.avatar{width:62px;height:62px;display:grid;place-items:center;background:linear-gradient(160deg,#94caff,#6162cb);border-radius:50%;font-size:26px;font-weight:600}.who{flex:1;font-size:24px;font-weight:600}.who small{display:block;color:#c2c3ce;font-size:16px;font-weight:400}.call button{height:61px;width:61px;border-radius:50%;background:#2ac45a}.call .hang{background:#ff4039}.hang svg{transform:rotate(135deg)}.call.live button{width:50px;height:50px}.call.live .who{font-size:21px}.call.live small{color:#5de781;font-variant-numeric:tabular-nums}
+.fm{background:radial-gradient(ellipse at top right,#149c97,transparent 67%),linear-gradient(145deg,#246599,#132b54 85%)}.night .fm{background:radial-gradient(ellipse at top right,#135d66,transparent 65%),linear-gradient(145deg,#193c5f,#0b1d3b)}.fmhead{justify-content:space-between;font-weight:600;font-size:21px}.freq{justify-content:center;font:650 77px/1.13 var(--F);letter-spacing:-3px;margin-top:3px;font-variant-numeric:tabular-nums}.freq small{font:500 23px var(--F);letter-spacing:0;margin:26px 0 0 10px}.ruler{display:block;width:100%;height:66px;margin-top:5px}.fm .primary{color:#133b58;width:60px;height:60px}.presets{display:flex;gap:7px;margin-top:13px}.presets button{font:600 18px var(--F);border-radius:17px;height:46px;flex:1;background:#ffffff22}.presets .sel{background:white;color:#184465}
+.overlay{position:absolute;z-index:2;inset:0 0 115px;background:#0c132233;backdrop-filter:blur(15px);display:grid;place-items:center}.sheet{width:720px;padding:24px 32px 30px}.sheet header,.line{display:flex;justify-content:space-between;align-items:center}.sheet header{font-weight:bold;font-size:26px}.sheet header button{width:46px;height:46px;border-radius:50%;background:var(--rule)}.line{padding:19px 0;border-top:1px solid var(--rule);margin-top:12px}.line button{padding:12px 18px;background:var(--rule);border-radius:22px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:25px}.grid button{gap:7px}.grid .tile{width:67px;height:67px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}@media(max-width:800px){nav{gap:4px;padding:7px}nav button{padding:6px 9px;font-size:13px}}
+section:fullscreen{display:flex;align-items:center;justify-content:center;background:#000}section:fullscreen main{flex:none;transform-origin:center}
+.deck{width:107px;height:100px;position:relative;flex:none}
+.record{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:repeating-radial-gradient(circle,#0000 0 2px,#ffffff10 2.5px 3px),conic-gradient(#0c0d11,#393841,#090a0e,#33333c,#0c0d11);box-shadow:0 3px 10px #0004,inset 0 0 0 2px #141419,0 0 0 2px #fff2}
+.record .cover{width:72px;height:72px;border-radius:50%}
+.arm{position:absolute;top:-6px;right:-1px;transform-origin:31px 9px;filter:drop-shadow(1px 2px 2px #0005)}
+.rest{transform:rotate(-32deg)}
+.mediaIn:not(.fm){padding-top:17px}.mediaIn:not(.fm) .row:first-child{height:100px}.mediaIn .lyric{margin-top:11px}
+.empty .title{margin-left:0}.empty .tone{background:linear-gradient(125deg,#445773,#212e43)}
+</style>
+<nav aria-label="预览控制"></nav>
+<section><main>
+<div id="map"></div>
+<div class="time glass row"><div class="clock">10:26</div><div class="date">12月14日<small>星期一</small></div></div>
+<div class="speed glass row"><div class="velocity"><span class="num">58</span><span class="unit">km/h</span></div><div class="limit" aria-label="示例限速 60">60</div></div>
+<button class="glass compass" onclick="orient()"></button>
+<div class="road row glass"><svg width="23" height="23" viewBox="0 0 24 24"><path fill="var(--blue)" d="M22 2 2 10q-2 1 0 2l8 1 1 9q1 2 2 0Z"/></svg>Marion Road</div>
+<div id="media"></div><div class="row dock glass"></div><div id="sheet"></div><div id="call"></div>
+</main></section>
+<footer>离线设计原型　·　地图、限速、灯光与蓝牙均为模拟数据　·　轻点指南针切换朝向</footer>
+<script>
+const $=q=>document.querySelector(q), main=$('main')
+const svg=(d,w=30,fill=true)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="${fill?1:1.9}"><path d="${d}"/></svg>`
+let night=false,north=false,radio=false,calling=0,play=true,muted=false,f=985,sec=102,song=0,duration=0,sheet='',audioMode='标准'
+
+
+function map(){
+const strokes=(d,w,c)=>`<path d="${d}" stroke-width="${w}" stroke="var(--${c})"/>`
+let small='M-110 148L201 162Q224 163 225 142L238 -130 M-100 97L179 109 184 -100 M-100 34L115 45 121 -100 M68 35L60 155 M283 -120L275 149Q275 166 290 166H396 M330 -190L323 166 M271 42L397 49 M400 73L508 72Q535 72 535 41V-120 M460 204V-70 M400 135L573 125 M505 131L513 202 M560 -110L595 218 M608 -115L640 229 M558 20L778 -12 M578 79L732 52 M588 144L707 124 M762 4L913 41 M715 70L902 123 M686 150L823 196 M-110 258L225 273 226 218 M58 211L54 341 M109 214L101 398 M157 219L153 260 M-70 334L120 343Q145 346 140 397 M192 400L192 348Q194 334 207 334L283 335Q299 335 299 313L299 218 M225 270L301 272 M251 336V397 M349 217V403 M349 306L397 306 M-100 469L199 479Q220 478 220 457L220 398 M33 405L28 552 M91 408V478 M151 404V478 M271 400V531 M339 405L339 457Q338 473 318 473H271 M397 511H270 M113 479L111 532 M-60 705L170 704Q200 704 200 680V620 M120 615L120 835 M275 563V800 M332 588V800 M-12 755H406 M432 595L670 570 M433 654L682 634 M557 590L576 882 M496 590L507 826 M402 731H657 M457 215L457 259Q457 272 471 274L607 284 M520 274L514 351 M457 332L591 344 M457 333V404 M512 343V402 M575 340L568 416 M396 474H489Q510 474 510 455V402 M452 401V475 M457 482L456 538 M511 490L536 535 M654 303L885 353 M636 370L879 410 M740 252L685 489 M727 322L887 231 M684 454L897 485 M686 515L879 557 M756 638L914 674 M744 447L746 536'
+let big='M-110 204L333 218Q471 215 509 222L904 275 M-65 397L373 400Q421 397 550 409L849 449 M397 -210V890 M-156 533Q190 552 260 560T577 552Q728 527 967 587 M880 55L814 269 803 821'
+let hwy='M894 -175C794 5 667 121 641 289C615 456 620 543 758 832'
+let green='M-50 268L92 276 89 330 -50 322Z M-70 419L22 419 17 456 -50 453Z M117 419H208V466H117Z M469 83L561 80 565 117 469 123Z M467 285L505 289 502 322 465 320Z M532 428L608 437 603 512 545 519 519 487Z M640 -101L781 -75 711 45 650 53Z M684 281L728 289 717 312 683 300Z M-80 595L63 574 104 600 116 695 -80 695Z M519 676L664 653 687 813 552 867Z'
+let river='M-177 726C-21 670 105 622 192 629S295 636 373 619 507 585 538 574 595 512 636 496 778 506 832 499 944 435 1161 449'
+const labels=[[149,305,'Mitchell Park',25],[541,173,'Tonsley',22],[239,516,'Oaklands Park',20],[525,694,'Bedford Park',23]]
+const names=[[154,218,'Sturt Rd',2,19],[396,165,'Marion Rd',-90,17],[125,404,'Celtic Ave',0,18],[522,340,'Bradley Gr',5,16],[636,162,'South Rd',-64,16],[562,555,'Daws Rd',-5,17],[262,684,'Oaklands Rd',-1,16]]
+function label([x,y,name,angle,size],place=false){return `<g transform="translate(${x} ${y})"><text class="${place?'place':'street'}" data-angle="${place?0:angle}" transform="rotate(${place?0:angle})" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI,sans-serif" font-size="${place?angle:size}" fill="var(--${place?'land':'text'})" stroke="var(--${place?'bg':'stroke'})" stroke-width="${place?5:3.5}" font-weight="${place?600:600}" paint-order="stroke" stroke-linejoin="round">${name}</text></g>`}
+$('#map').innerHTML=`<svg width="1280" height="720" viewBox="0 0 1280 720">
+<defs><radialGradient id="halo"><stop stop-color="#007cff" stop-opacity=".25"/><stop offset="1" stop-color="#007cff" stop-opacity=".09"/></radialGradient>
+<linearGradient id="pin" x2="0" y2="1"><stop stop-color="#36b2ff"/><stop offset="1" stop-color="#0066ef"/></linearGradient></defs>
+<g id="world"><g transform="translate(-100 -50)" stroke="var(--street)" stroke-width="6" fill="none">${Array.from({length:21},(_,i)=>'<path d="M'+(i*62-250)+' -500V-44 M'+(i*66-250)+' 829V1215 M-420 '+(i*63-180)+'H5 M960 '+(i*65-255)+'H1830"/>').join('')}</g>
+<path d="${green}" fill="var(--park)"/><path fill="var(--play)" d="M125 421h74v41h-74Z M548 440h45v60h-45Z"/>
+<g stroke-linejoin="round" stroke-linecap="round" fill="none">${strokes(river,44,'park')+strokes(river,13,'water')+strokes(small,8,'line')+strokes(small,6.7,'street')+strokes(big,23,'line')+strokes(big,20,'major')+strokes('M397 -210V890',27,'major')+strokes(hwy,31,'hEdge')+strokes(hwy,28,'hwy')+strokes(hwy,3,'major')}
+</g>${labels.map(x=>label(x,true)).join('')}${names.map(x=>label(x)).join('')}
+<g transform="translate(631 349)"><g class="badge"><rect x="-25" y="-16" width="50" height="32" rx="8" fill="#137155" stroke="white" stroke-width="2"/><text y="7" text-anchor="middle" font-size="21" fill="#ffea97" font-weight="700">M2</text></g></g></g>
+<g id="vehicle"><g transform="translate(397 316)"><circle r="65" fill="url(#halo)" stroke="#1682ff55"/><circle r="36" fill="#fff" style="filter:drop-shadow(0 3px 5px #004fa644)"/><circle r="32" fill="url(#pin)"/><path d="M0 -21L17 16Q18 19 14 17L0 11 -14 17Q-18 19 -17 16Z" fill="white"/></g></g></svg>`
+$('.compass').innerHTML=`<svg viewBox="0 0 84 84" width="80" height="80"><g id="needle">${Array.from({length:36},(_,i)=>i<2||i>34?'':'<path d="M42 6v'+(i%9?3:6)+'" transform="rotate('+10*i+' 42 42)" stroke="currentColor" stroke-width="'+(i%9?1:2)+'" opacity=".48"/>').join('')}
+<g transform="translate(42 42)"><path d="M0 -21L8 0H-8Z" fill="#ff3b30"/><path d="M0 22L-8 0H8Z" fill="#96a3b3"/><circle r="4" fill="var(--card,#fff)"/><circle r="2.2" fill="#454956"/><text id="N" y="5" font-weight="700" font-size="16" text-anchor="middle" fill="currentColor" transform="translate(0 -30) rotate(32)">N</text></g></g></svg>`
+}
+function orient(toggle=true){
+ if(toggle)north=!north
+ main.classList.toggle('north',north)
+ let a=north?32:0
+ $('#N').setAttribute('transform','translate(0 -30) rotate('+(32-a)+')')
+ document.querySelectorAll('.place,.badge').forEach(e=>e.setAttribute('transform','rotate('+(-a)+')'))
+ document.querySelectorAll('.street').forEach(e=>{let t=+e.dataset.angle;e.setAttribute('transform','rotate('+(t+a>90?t-180:t)+')')})
+ avoidLabels()
+ $('.compass').title=north?'正北朝上 · 点击切换车头朝上':'车头朝上 · 点击切换正北朝上'
+ $('.compass').setAttribute('aria-label',$('.compass').title)
+}
+
+function avoidLabels(){
+ const a=north?32*Math.PI/180:0
+ const busy=[[22,21,316,125],[22,497,122,598],[283,525,511,598],[360,276,436,354]]
+ if(calling)busy.push([332,18,792,127])
+ const nodes=[...document.querySelectorAll('.badge,.place,.street')].sort((a,b)=>a.classList.contains('badge')?-1:b.classList.contains('badge')?1:0)
+ for (let el of nodes){
+ const t=el.parentElement.transform.baseVal.getItem(0).matrix,dx=t.e-397,dy=t.f-316
+ const x=397+dx*Math.cos(a)-dy*Math.sin(a),y=316+dx*Math.sin(a)+dy*Math.cos(a)
+ const box=el.getBBox(),r=el.classList.contains('street')?a+Number(el.dataset.angle)*Math.PI/180:0
+ let w=(box.width*Math.abs(Math.cos(r))+box.height*Math.abs(Math.sin(r)))/2+5,h=(box.height*Math.abs(Math.cos(r))+box.width*Math.abs(Math.sin(r)))/2+4
+ let hide=x-w<3||x+w>793||y-h<3||y+h>605||busy.some(([l,t,r,b])=>x+w>l&&x-w<r&&y+h>t&&y-h<b)
+ el.style.visibility=hide?'hidden':'visible'
+ if(!hide)busy.push([x-w,y-h,x+w,y+h])
+ }
+}
+const names=['地图','蓝牙音乐','电话','收音机','音效','设置','应用']
+const handset='M4 2Q3 2 2 4C0 10 13 24 20 22Q22 21 22 19L21 16Q21 15 19 15L16 14Q15 14 14 16Q10 14 8 10L10 8 8 3Q8 2 4 2Z'
+const motifs=[
+['#57dd89','#13a783','<path d="M0 50 79 9V41L14 80H0Z" fill="#ffe16a"/><path d="M-4 61L80 17M16 -4L33 77" stroke="white" stroke-width="8"/><path d="M52 0 76 0 77 75 43 77Q68 39 52 0" fill="#94d5ff"/><circle cx="38" cy="37" r="27" fill="#167aff" stroke="white" stroke-width="3"/><path d="M38 16 53 51 38 44 23 51Z" fill="white"/>'],
+['#ff7975','#ed124c','<path fill="white" d="M28 22Q28 19 31 18L54 13Q57 12 57 16V48Q57 56 48 57C37 59 36 47 44 44L51 42V26L34 30V53Q34 61 25 62C14 64 12 52 21 49L28 47Z"/>'],
+['#66ed81','#04b738','<path transform="translate(11 11) scale(2.09)" d="'+handset+'" fill="white"/>'],
+['#ffb44c','#ff5312','<g fill="none" stroke="white" stroke-width="4.6" stroke-linecap="round"><path d="M18 26 53 12"/><rect x="12" y="26" width="48" height="32" rx="7"/><circle cx="28" cy="42" r="8"/><path d="M44 38H52M44 46H50"/></g>'],
+['#4cdaff','#1752ef','<g stroke="white" stroke-linecap="round" stroke-width="5">'+[12,26,46,21,34,14].map((h,i)=>'<path d="M'+(13+i*9.2)+' '+(36-h/2)+'v'+h+'"/>').join('')+'</g>'],
+['#e3e6ec','#89909b','<circle cx="36" cy="36" r="30" fill="#555f6c"/><circle cx="36" cy="36" r="27" fill="#263148"/>'+Array.from({length:24},(_,i)=>'<path d="M36 7V14" stroke="#ced5de" stroke-width="3.4" transform="rotate('+i*15+' 36 36)"/>').join('')+'<g stroke="#e0e4eb" stroke-width="4.2" fill="none"><circle cx="36" cy="36" r="20"/><circle cx="36" cy="36" r="9"/><path d="M36 17V26 M20 46L28 41M52 46L44 41"/></g>'],
+['#848da2','#343c52',Array.from({length:9},(_,i)=>'<rect x="'+(14+16*(i%3))+'" y="'+(14+16*Math.floor(i/3))+'" width="12" height="12" rx="3.8" fill="white"/>').join('')]
+]
+function icon(i,p='d'){let [a,b,art]=motifs[i],id=p+i,shape='M36 0C53 0 59 0 65 6S72 18 72 36 72 59 66 65 54 72 36 72 13 72 7 66 0 54 0 36 0 13 6 7 18 0 36 0Z'
+return `<span class="tile"><svg viewBox="0 0 72 72"><defs><linearGradient id="g${id}" x2=".16" y2="1"><stop stop-color="${a}"/><stop stop-color="${b}" offset="1"/></linearGradient><clipPath id="c${id}"><path d="${shape}"/></clipPath></defs><g clip-path="url(#c${id})"><rect width="72" height="72" fill="url(#g${id})"/>${art}<path fill="white" opacity=".08" d="M0 0H72V19Q29 21 0 56Z"/><path d="${shape}" stroke="#fff6" stroke-width="2" fill="none"/></g></svg></span>`}
+function dock(){$('.dock').innerHTML=names.map((t,i)=>(i===5?'<div class="divider"></div>':'')+`<button class="app ${i===(radio?3:1)?'selected':''}" onclick="app(${i})">${icon(i)}${t}</button>`).join('')}
+function cover(){
+let [sky,mid,low,sun,hill,front]=[['#524589','#fc8572','#ffd896','#fff4c3','#a0435d','#282044'],['#0b3772','#19adbb','#96f4d9','#fbfffa','#14678b','#0b3552'],['#242358','#9280f5','#ffb4a1','#fff5e4','#53457b','#292342']][song]
+return `<div class="cover"><svg viewBox="0 0 180 180"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset=".39" stop-color="${mid}"/><stop offset=".58" stop-color="${low}"/><stop offset="1" stop-color="${hill}"/></linearGradient></defs><rect width="180" height="180" fill="url(#sky)"/><circle cx="110" cy="84" r="27" fill="${sun}"/>
+<path fill="${hill}" d="M0 57 21 66 25 65 37 76 51 78 69 92 90 99 0 102ZM180 73 166 77 139 95 121 100 180 98Z"/>
+<path fill="${front}" d="M0 70L27 81 39 93 68 99 73 103H0Z M180 89L163 93 142 104H180Z"/>
+${Array.from({length:20},(_,i)=>'<path stroke="'+sun+'" stroke-width="1.6" d="M'+(86+i*.45+Math.sin(i*10)*7)+' '+(106+i*2.6)+'h'+(40-i*1.6)+'" opacity="'+(.85-i*.033)+'"/>').join('')}
+<path d="M0 100L19 104 49 124 62 126 74 137 97 141 123 158 180 130V180H0Z" fill="${front}"/>
+<path d="M3 112Q69 126 34 139T116 180" stroke="${low}" stroke-width="3.5" fill="none"/>
+<path d="M49 48q5 -3 8 1 3 -6 10 -5M72 35q5 -2 8 1 2 -5 6 -5" fill="none" stroke="${front}" stroke-width="2"/></svg></div>`}
+
+const tracks=[
+['沿海公路','北岸乐队',243,[['远处的车灯排成一条河','穿过傍晚沉默的山坡'],['车窗外的晚霞落在海面上','我们沿着夏天的风一路向南'],['海岸线又绕过一个弯','风把日落吹得很慢']]],
+['潮汐来信','星期三的海',198,[['在下一个晨光抵达以前','让浪花把我们的脚印收好'],['我听见了远处的汽笛','就像你离开那天的风铃'],['海风把我的信吹向你','那边的天有没有放晴']]],
+['暮色星河','夜航计划',226,[['天边亮起了第一颗星','我们停在海岸公路的尽头'],['你说黑夜很长','足够我们等到天亮'],['此刻没有要去的地方','只想听见你的声音']]]]
+const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')
+const prev='M3 5Q3 4 4 4H5Q6 4 6 5V11L19 4Q21 3 21 5V19Q21 21 19 20L6 13V19Q6 20 5 20H4Q3 20 3 19Z'
+const go='M7 4Q7 2 9 3L21 11Q22 12 21 13L9 21Q7 22 7 20Z',pause='M5 5Q5 4 6 4H9Q10 4 10 5V19Q10 20 9 20H6Q5 20 5 19ZM14 5Q14 4 15 4H18Q19 4 19 5V19Q19 20 18 20H15Q14 20 14 19Z'
+function updateProgress(){
+ if(radio)return
+ const [, ,len,lines]=tracks[song],verse=lines[(Math.floor(sec/8)+1)%3]
+ $('.progress div').style.width=(100*sec/len)+'%'
+ $('.stamp').innerHTML='<span>'+clock(sec)+'</span><span>'+clock(len)+'</span>'
+ $('.scrub').setAttribute('aria-valuenow',sec)
+ if($('.lyric').dataset.verse!==verse[0]){$('.lyric').innerHTML=verse.map(l=>'<span>'+l+'</span>').join('');$('.lyric').dataset.verse=verse[0]}
+}
+let artOn=true,angle=0,spin=null,prevSong=0
+function record(){
+return !artOn?'':'<div class="deck"><div class="record">'+cover()+'</div><svg class="arm '+(play&&!calling?'':'rest')+'" width="42" height="55"><path d="M31 9L27 24 14 39" stroke="white" stroke-width="4" fill="none"/><circle cx="31" cy="9" r="8" fill="#ddd"/><circle cx="31" cy="9" r="4" fill="#fff"/><path d="M17 35L8 45" stroke="#fff" stroke-width="9"/></svg></div>'
+}
+function media(){
+if(spin){angle=spin.currentTime||0;spin.cancel();spin=null}
+if(prevSong!==song){angle=0;prevSong=song}
+$('#media').classList.toggle('empty',!radio&&!artOn)
+
+const [name,artist,len]=tracks[song]
+$('#media').innerHTML=radio?fm():`<div class="tone t${song}"></div><div class="mediaIn"><div class="row">${record()}<div class="title">${name}<small>${artist}</small></div><div class="source row">${svg('M5 6 18 17 12 22V2L18 7 5 18',20,false)}蓝牙</div></div>
+<div class="lyric"></div>
+<div class="scrub" tabindex="0" role="slider" aria-label="歌曲进度" aria-valuemin="0" aria-valuemax="${len}" onpointerdown="seek(event)" onpointermove="if(this.hasPointerCapture(event.pointerId))seek(event)" onkeydown="if(['ArrowRight','ArrowLeft'].includes(event.key)){sec=Math.max(0,Math.min(${len},sec+(event.key==='ArrowRight'?5:-5)));updateProgress()}"><div class="progress"><div></div></div></div><div class="row stamp"></div>
+<div class="row controls"><button aria-label="上一曲" onclick="skip(-1)">${svg(prev,31)}</button><button class="primary" aria-label="播放或暂停" onclick="if(!calling){play=!play;media()}">${svg(play&&!calling?pause:go,32)}</button><button aria-label="下一曲" onclick="skip(1)" style="rotate:180deg">${svg(prev,31)}</button></div></div>`
+if($('.record')){
+spin=$('.record').animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:18000,iterations:Infinity})
+spin.currentTime=angle
+if(!play||calling)spin.pause()
+}
+updateProgress()
+}
+function skip(k){song=(song+k+tracks.length)%tracks.length;sec=0;play=true;media()}
+function seek(e){let el=e.currentTarget,rect=el.getBoundingClientRect();if(e.type==='pointerdown')el.setPointerCapture(e.pointerId);sec=Math.round(tracks[song][2]*Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)));updateProgress()}
+function fm(){return `<div class="mediaIn fm"><div class="fmhead row"><span>FM 收音机</span>${svg('M4 18v-2 M9 18v-6 M14 18V8 M19 18V4',26,false)}</div>
+<div class="freq row">${(f/10).toFixed(1)}<small>MHz</small></div>
+<svg class="ruler" viewBox="0 0 406 66">${Array.from({length:45},(_,i)=>{let x=203+(i-22)*9,v=f+(i-22);if(v<875||v>1080)return '';return '<path stroke="white" stroke-opacity="'+(v%5===0?.87:.48)+'" stroke-width="2" d="M'+x+' 9v'+(v%10===0?22:v%5===0?16:10)+'"/>'+(v%10===0&&x>17&&x<389?'<text text-anchor="middle" x="'+x+'" y="55" font-size="17" fill="white">'+v/10+'</text>':'')}).join('')}<path d="M203 4V34" stroke="#ffbc6b" stroke-width="4" stroke-linecap="round"/></svg>
+<div class="row controls"><button aria-label="降低频率" onclick="f=Math.max(875,f-1);media()">${svg('M4 12h16',31,false)}</button><button class="primary" aria-label="静音" onclick="muted=!muted;media()">${svg('M2 9H6L12 4V20L6 15H2Z '+(muted||calling?'M16 9l6 6M22 9l-6 6':'M16 8Q20 12 16 16 M19 5Q25 12 19 19'),28,false)}</button><button aria-label="提高频率" onclick="f=Math.min(1080,f+1);media()">${svg('M4 12h16M12 4v16',31,false)}</button></div><div class="presets">${[891,931,985,1023,1055].map(v=>'<button class="'+(f===v?'sel':'')+'" onclick="f='+v+';media()">'+(v/10).toFixed(1)+'</button>').join('')}</div></div>`}
+function phone(k){
+ calling=k;duration=0;closeSheet()
+ $('#call').innerHTML=k?`<div class="row call ${k===2?'live':''}">${k===1?'<div class="avatar">林</div>':svg(handset,26)}<div class="who">林一<small>${k===1?'手机来电 · 蓝牙':'通话中　00:00'}</small></div><button class="hang" aria-label="挂断" onclick="phone(0)">${svg(handset,29)}</button>${k===1?'<button aria-label="接听" onclick="phone(2)">'+svg(handset,29)+'</button>':''}</div>`:''
+ avoidLabels();media();toolbar()
+}
+function closeSheet(){$('#sheet').innerHTML='';sheet=''}
+function showSheet(i){
+ sheet=names[i]
+ const line=(label,action,value)=>'<div class="line">'+label+'<button onclick="'+action+'">'+value+'</button></div>'
+ let body=i===6?'<div class="grid">'+names.slice(0,6).map((t,j)=>'<button onclick="app('+j+')">'+icon(j,'s')+t+'</button>').join('')+'</div>':i===5?line('模拟车辆灯光','mode(!night);showSheet(5)',night?'大灯开启 · 夜间':'大灯关闭 · 日间')+line('地图朝向','orient();showSheet(5)',north?'正北朝上':'车头朝上'):line('音效预览','cycle()',audioMode)
+ $('#sheet').innerHTML=`<div class="overlay" onclick="if(event.target===this)closeSheet()"><div class="glass sheet"><header>${sheet}<button aria-label="关闭" onclick="closeSheet()">${svg('M6 6L18 18M6 18L18 6',21,false)}</button></header>${body}</div></div>`
+}
+function cycle(){let arr=['标准','人声','低音增强'];audioMode=arr[(arr.indexOf(audioMode)+1)%3];showSheet(4)}
+function app(i){closeSheet();if(i===0){north=false;orient(false)}else if(i===2)phone(calling?0:1);else if(i===1||i===3){radio=i===3;media();dock();toolbar()}else if(!calling)showSheet(i)}
+function mode(v){night=v;main.classList.toggle('night',night);$('.clock').textContent=night?'19:46':'10:26';toolbar()}
+function toolbar(){
+const btn=(s,a,v)=>'<button class="'+(v?'on':'')+'" onclick="'+a+'">'+s+'</button>'
+$('nav').innerHTML='<div>'+btn('日间','mode(false)',!night)+btn('夜间','mode(true)',night)+'</div><div>'+btn('蓝牙音乐','app(1)',!radio)+btn('收音机','app(3)',radio)+'</div><div>'+btn(calling?'结束通话':'模拟来电','app(2)',calling)+'</div><div>'+btn(artOn?'有封面':'无封面','artOn=!artOn;app(1)',artOn)+'</div><div>'+btn('全屏','fullscreen()',false)+'</div>'
+}
+function fit(){const k=Math.min(innerWidth/1280,document.fullscreenElement?innerHeight/720:1);let section=$('section');section.style.width=1280*k+'px';section.style.height=720*k+'px';main.style.transform='scale('+k+')';main.style.margin='0'}
+function fullscreen(){if(document.fullscreenElement)document.exitFullscreen();else $('section').requestFullscreen().catch(()=>{})}
+onresize=fit;document.onfullscreenchange=fit;document.onkeydown=e=>{if(e.key==='Escape')closeSheet()}
+fit();map();orient(false);media();dock();toolbar()
+setInterval(()=>{if(calling===2){$('.who small').textContent='通话中　'+clock(++duration)}else if(!calling&&!radio&&play){if(++sec>=tracks[song][2])skip(1);else updateProgress()}},1000)
+</script></html>
