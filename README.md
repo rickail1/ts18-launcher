@@ -1,39 +1,62 @@
-# TS18 Launcher · 律动桌面
+# TS18 Launcher
 
-一款为 TS18 安卓车机开发的桌面。左侧显示离线地图，右侧显示车速、参考限速和当前音源，底部保留五个可自定义的应用入口。
+[简体中文](README_CN.md) · [Download APK](https://github.com/rickail1/ts18-launcher/releases) · [Changelog](CHANGELOG.md)
 
-**日间模式**
+## Home screen and dock
 
-![日间模式 · 蓝牙音乐，阿德莱德市中心](docs/day.png)
+You can replace the shortcuts along the bottom with other apps.
 
-**夜间模式**
+![Day mode showing central Adelaide, speed, the advisory speed limit and Bluetooth lyrics](docs/en/day.png)
 
-![夜间模式 · 蓝牙音乐，阿德莱德市中心](docs/night.png)
+## Bluetooth music, radio and calls
 
-**收音机**
+**Bluetooth music**　When you play music on your phone, the launcher shows the song title, artist and playback progress. If the head unit receives lyrics, it displays one line at a time in sync with the music. Tap play to pause or resume, or use the left and right buttons to change tracks. Adjust the spectrum bars, rotation speed and beat effects under **Settings → Visualizer**.
 
-![收音机 · 电台选择，阿德莱德市中心](docs/radio.png)
+**Night mode**　Tap the clock in the top left to switch between day and night colours. If your head unit receives the headlight signal, choose **Headlights** under **Settings → Theme**.
 
-## 安装与试用
+![Night mode with a dark map and music visualizer](docs/en/night.png)
 
-从 [Releases](https://github.com/rickail1/ts18-launcher/releases) 下载对应版本的 APK，复制到车机安装。首次使用建议停车后从应用列表打开「TS18 律动桌面」，先保留原厂默认桌面。
+**Radio**　Switch to the radio and the music card becomes a tuner. Tap the band button to switch between FM and AM. Use the left and right buttons to seek stations.
 
-开发和试驾使用的是一台 TS18 车机。蓝牙、灯光、收音机和音效入口依赖原厂接口。
+![FM tuner showing the current frequency, a scrollable row of presets and seek buttons](docs/en/radio.png)
 
-- 定位权限用于在地图上显示当前位置、车速及匹配道路的参考限速。速度以车辆仪表为准，限速以现场标志为准。
-- 录音权限用于读取系统播放音频的频谱，驱动音乐卡片上的律动环。
-- 安装包不包含原厂蓝牙、收音机或音效应用，需要车机已有相应组件。
+**Bluetooth calls**　Answer and decline buttons appear when a call comes in.
 
-## 离线地图
+![Home screen with controls for an incoming call](docs/en/call.png)
 
-安装包内置大阿德莱德路网和参考限速。在「设置 → 离线地图」可以下载全澳地图数据。
+The positions, speeds, speed limits, music, stations and calls shown above are simulated.
 
-首次完整下载约 2.65 GB，建议预留 4 GB 空间。下载时保持桌面在前台，支持断点续传和可选的每周更新。
+## Installation and first use
 
-地图提供道路和位置显示，没有路线规划或转向导航。学校区域、临时施工和可变限速可能缺失或与实际情况不同。
+1. Download the APK from [Releases](https://github.com/rickail1/ts18-launcher/releases), copy it to the head unit and install it.
+2. New installations start in English. To switch to Chinese, go to **Settings → Language**.
+3. Grant the requested permissions. Location provides your position and speed. The audio recording permission powers the visualizer bars.
 
-## 构建与许可
+## Import your own offline maps
 
-[本地构建与测试](BUILD.md) · [更新记录](CHANGELOG.md) · [第三方资源](THIRD_PARTY.md)
+The APK comes without maps. You can add road maps and speed limits separately.
 
-本项目原创代码采用 [MIT 许可](LICENSE)。地图数据 © OpenStreetMap contributors，按 ODbL 1.0 提供。第三方库、字体和其他资源保留各自的许可。
+| What you want to see | File to prepare | Under Settings → Offline maps |
+| --- | --- | --- |
+| Roads, street names and your position | A [Mapsforge](https://download.mapsforge.org/maps/v5/) `.map` file | Import map |
+| Advisory speed limits | An OpenStreetMap `.osm.pbf` file for the same area, available from [Geofabrik](https://download.geofabrik.de/) | Import speed limits |
+
+![Offline maps with separate import buttons and a speed unit selector](docs/en/import.png)
+
+Put the files on a USB drive or in the head unit’s local storage. Select each file separately in the file picker. Once the import succeeds, you can unplug the drive or delete the original files.
+
+The launcher keeps its own copies of the data. You can replace or remove each dataset independently.
+
+## Compatibility
+
+TS18 Launcher is designed for TS18 Android head units and requires Android 10 or later.
+
+Bluetooth media, lyrics, calls, headlight integration, radio and audio effects depend on services already installed on the head unit, usually supplied by the factory firmware.
+
+File import requires a working file manager.
+
+Use your vehicle’s speedometer for speed and follow posted speed limits.
+
+[Build and test locally](BUILD.md) · [Third-party resources](THIRD_PARTY.md) · [MIT licence](LICENSE)
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)

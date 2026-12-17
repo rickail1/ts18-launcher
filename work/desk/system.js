@@ -1,6 +1,6 @@
 let callTimer=0
 let options={},healthData=[],appsList=[],editing=-1,selectedSource=-1,vehicleClock=0
-function saveOptions(){if(!Vehicle.savePrefs(JSON.stringify(options)))alert('保存失败')}
+function saveOptions(){if(!Vehicle.savePrefs(JSON.stringify(options)))alert(lang('保存失败','Save failed'))}
 function illumination(value){
  const before=night
  // Vehicle.push wraps even one argument in a JSON array.
@@ -15,12 +15,22 @@ function health(data){
  healthData=data
  const [bt,wifi,bound,status,packets,fixes,errors,problem,light,source,fft,auto,tuner]=data
  const diagnostic=$('#diagnostic')
- if(diagnostic){
+ if(diagnostic&&EN){
+  diagnostic.textContent=['Bluetooth '+(bt===2?'connected':bt<0?'unknown':'disconnected')+' · Wi-Fi '+(wifi?'connected':'offline')+' · GPS '+(fix&&fix[0]!=null?'locked':'waiting'),
+   'Factory service '+(bound?'online':'offline')+' · Source '+source+' · Lights '+light,
+   'Media packets '+packets+' · GPS fixes '+fixes+' · Spectrum '+(fft?'on':'off'),
+   'Errors '+errors+' · '+localStatus(problem),source===1?localStatus(tuner):'',localStatus(status)].filter(Boolean).join('\n')
+ }else if(diagnostic){
   const text='蓝牙 '+(bt===2?'已连接':bt<0?'未知':'未连接')+'　Wi-Fi '+(wifi?'已连接':'未连接')+'　GPS '+(fix&&fix[0]!=null?'已定位':'等待')
   diagnostic.textContent=[text,'原厂服务 '+(bound?'在线':'未连接')+'　音源 '+source+'　灯光 '+light+(source===1&&tuner?'　收音机 '+tuner:''),'媒体包 '+packets+'　定位次数 '+fixes+'　频谱 '+(fft?'运行':'未启用'),'接口错误 '+errors+'　'+problem,status].join('\n')
  }
- if($('#mapStatus'))$('#mapStatus').textContent=status
- if($('#autoMap'))$('#autoMap').textContent='每周自动更新路网和限速 · '+(auto?'开':'关')
+ const empty=$('#emptyMap')
+ if(empty)empty.hidden=data.length<18||!!(data[13]?data[17]:data[14])
+ if($('#mapStatus')){
+  const state=mapState()
+  if($('#mapStatus').dataset.state!==state)drawMapSettings($('#mapStatus').parentNode)
+  $('#mapStatus').textContent=localStatus(status)
+ }
 }
 let appIndex=new Map(),defaultIds=[],appPage=0,inventoryReady=false
 const iconCache=new Map(),pendingIcons=new Set()
@@ -81,7 +91,7 @@ function shortcut(i){
  return item&&(!inventoryReady||appIndex.has(item[0]))?item:null
 }
 function slot(i){
- if(options['item'+i]===false)return [null,'添加']
+ if(options['item'+i]===false)return [null,lang('添加','Add')]
  const saved=shortcut(i)
  const id=saved?.[0]||defaultIds[i]
  return [id,saved?(appIndex.get(id)?.[1]||saved[1]):names[i]]
@@ -125,7 +135,7 @@ function realDock(){
   if(i>=5)return
   const [id,label]=slot(i)
   if(id&&(shortcut(i)||appIndex.has(id)))appTile(b,id,label)
-  if(options['item'+i]===false)b.textContent='＋ 添加'
+  if(options['item'+i]===false)b.textContent=lang('＋ 添加','＋ Add')
   bindPress(b,()=>app(i),()=>pickSlot(i))
  })
  loadIcons()
@@ -147,18 +157,18 @@ function audioSource(v){
  radio=code===1;realDock();liveCard();setAnimation()
 }
 function callEvent([state,name]){
- if(state===calling&&(!state||$('#call .who')?.firstChild.textContent===(name||'未知来电')))return
+ if(state===calling&&(!state||$('#call .who')?.firstChild.textContent===(name||lang('未知来电','Unknown caller'))))return
  calling=state;duration=0
  clearInterval(callTimer)
- if(state===2)callTimer=setInterval(()=>{if($('#call small'))$('#call small').textContent='通话中　'+clock(++duration)},1000)
+ if(state===2)callTimer=setInterval(()=>{if($('#call small'))$('#call small').textContent=lang('通话中　','In call · ')+clock(++duration)},1000)
  const c=$('#call')
  c.innerHTML=''
  if(state){
   window.homeAction()
   const el=document.createElement('div');el.className='row call'+(state===2?' live':'')
   el.innerHTML='<div class="who"></div><button class="hang" aria-label="挂断">'+svg(handset,27)+'</button>'
-  const who=el.querySelector('.who');who.textContent=name||'未知来电'
-  const desc=document.createElement('small');desc.textContent=state===1?'蓝牙来电':state===2?'通话中':'正在拨号';who.append(desc)
+  const who=el.querySelector('.who');who.textContent=name||lang('未知来电','Unknown caller')
+  const desc=document.createElement('small');desc.textContent=state===1?lang('蓝牙来电','Incoming call'):state===2?lang('通话中','In call'):lang('正在拨号','Dialing');who.append(desc)
   el.querySelector('button').onclick=()=>Vehicle.action('hang')
   if(state===1){let accept=document.createElement('button');accept.innerHTML=svg(handset,27);accept.onclick=()=>Vehicle.action('answer');el.append(accept)}
   c.append(el)
@@ -177,7 +187,7 @@ function chooseApp(item){
   const [old,label]=slot(editing)
   updated['item'+other]=!old?false:old!==defaultIds[other]?[old,label]:null
  }
- if(!Vehicle.savePrefs(JSON.stringify(updated))){alert('保存失败');return}
+ if(!Vehicle.savePrefs(JSON.stringify(updated))){alert(lang('保存失败','Save failed'));return}
  options=updated;normalizeDock();editing=-1;closeSheet();realDock()
 }
 function drawSlots(item=null){
@@ -199,19 +209,19 @@ function appMenu(item){
  const dismiss=()=>layer.remove()
  layer.onclick=e=>{if(e.target===layer)dismiss()}
  appTile(panel.firstChild,id,label)
- entry(panel,'应用详情',()=>{dismiss();Vehicle.manage(id,false)},'appDetails')
- entry(panel,'添加到快捷栏',()=>{
+ entry(panel,lang('应用详情','App info'),()=>{dismiss();Vehicle.manage(id,false)},'appDetails')
+ entry(panel,lang('添加到快捷栏','Add to dock'),()=>{
   dismiss();systemPage('dock',item)
  },'appPin')
- if(canRemove)entry(panel,'卸载',()=>{dismiss();Vehicle.manage(id,true)},'appUninstall')
- entry(panel,'取消',dismiss)
+ if(canRemove)entry(panel,lang('卸载','Uninstall'),()=>{dismiss();Vehicle.manage(id,true)},'appUninstall')
+ entry(panel,lang('取消','Cancel'),dismiss)
  $('#sheet').append(layer);loadIcons()
 }
 function drawApps(){
  const grid=$('#library'),pages=$('#appPages')
  grid.textContent='';pages.textContent=''
  const count=Math.ceil(appsList.length/10)
- if(!count){grid.textContent=inventoryReady?'没有可启动的应用':'正在读取应用';return}
+ if(!count){grid.textContent=inventoryReady?lang('没有可启动的应用','No apps available'):lang('正在读取应用','Loading apps');return}
  appPage=Math.max(0,Math.min(count-1,appPage))
  const current=editing>=0?slot(editing)[0]:null
  for(const item of appsList.slice(appPage*10,appPage*10+10)){
@@ -220,7 +230,7 @@ function drawApps(){
   if(item[0]===current)b.className='assigned'
   if(editing>=0){
    const other=owner(item[0],editing)
-   if(other!==undefined)b.dataset.swap='互换 '+(other+1)
+   if(other!==undefined)b.dataset.swap=lang('互换 ','Swap ')+(other+1)
    b.onclick=()=>chooseApp(item)
   }
   else bindPress(b,()=>{closeSheet();Vehicle.launch(item[0])},()=>appMenu(item))
@@ -228,7 +238,7 @@ function drawApps(){
  }
  for(let i=0;i<count;i++){
   const dot=document.createElement('button')
-  dot.setAttribute('aria-label','第 '+(i+1)+' 页')
+  dot.setAttribute('aria-label',lang('第 ','Page ')+(i+1)+lang(' 页',''))
   if(i===appPage)dot.className='current'
   dot.onclick=()=>{appPage=i;drawApps()};pages.append(dot)
  }
@@ -236,10 +246,10 @@ function drawApps(){
 }
 function openApps(){
  const host=$('#sheet')
- host.innerHTML='<div class="overlay appOverlay"><div class="appPanel"><header><strong></strong><button id="unlink">删除关联</button><button id="exitApps" aria-label="关闭">×</button></header><div id="library"></div><div id="appPages"></div></div></div>'
+ host.innerHTML='<div class="overlay appOverlay"><div class="appPanel"><header><strong></strong><button id="unlink">'+lang('删除关联','Unlink')+'</button><button id="exitApps" aria-label="'+lang('关闭','Close')+'" >×</button></header><div id="library"></div><div id="appPages"></div></div></div>'
  const picking=editing>=0
  if(!picking)host.firstChild.classList.add('allApps')
- host.querySelector('strong').textContent=picking?'选择应用':'全部应用'
+ host.querySelector('strong').textContent=picking?lang('选择应用','Choose an app'):lang('全部应用','All apps')
  $('#exitApps').onclick=closeSheet
  $('#unlink').hidden=!picking||options['item'+editing]==null
  $('#unlink').onclick=()=>chooseApp(null)
@@ -267,36 +277,70 @@ function systemPage(page,pinned=null){
  const s=$('#sheet')
  s.innerHTML='<div class="overlay"><div class="glass sheet sys"><header><span></span><button>×</button></header><div class="sysbody"></div></div></div>'
  s.querySelector('header button').onclick=closeSheet
- s.querySelector('header span').textContent=({settings:'桌面设置',apps:'全部应用',dock:'选择要替换的入口',map:'澳大利亚离线地图',info:'本次运行诊断'})[page]
+ s.querySelector('header span').textContent=({settings:lang('桌面设置','Launcher settings'),apps:lang('全部应用','All apps'),dock:lang('选择要替换的入口','Replace a shortcut'),map:lang('离线地图','Offline maps'),info:lang('本次运行诊断','Session diagnostics')})[page]
  const list=s.querySelector('.sysbody')
  if(page==='settings'){
-  entry(list,'律动参数',()=>{closeSheet();openMix()})
-  entry(list,'车辆设置',()=>Car.open(5))
-  entry(list,'快捷栏',()=>systemPage('dock'))
-  entry(list,'离线地图',()=>systemPage('map'))
-  entry(list,'日夜 · '+({auto:'随车灯',night:'夜间',day:'日间'})[options.theme||'auto'],()=>{options.theme=({auto:'day',day:'night',night:'auto'})[options.theme||'auto'];saveOptions();illumination('manual');systemPage('settings')})
-  entry(list,'运行诊断',()=>systemPage('info'))
-  entry(list,'选择默认桌面',()=>Vehicle.action('homes'))
-  entry(list,'打开车载设置',()=>{
+  list.classList.add('settingsList')
+  entry(list,lang('律动参数','Visualizer'),()=>{closeSheet();openMix()})
+  entry(list,lang('车辆设置','Vehicle settings'),()=>Car.open(5))
+  entry(list,lang('快捷栏','Dock shortcuts'),()=>systemPage('dock'))
+  entry(list,lang('离线地图','Offline maps'),()=>systemPage('map'))
+  entry(list,lang('日夜 · ','Theme · ')+({auto:lang('随车灯','Headlights'),night:lang('夜间','Night'),day:lang('日间','Day')})[options.theme||'auto'],()=>{options.theme=({auto:'day',day:'night',night:'auto'})[options.theme||'auto'];saveOptions();illumination('manual');systemPage('settings')})
+  entry(list,lang('运行诊断','Diagnostics'),()=>systemPage('info'))
+  entry(list,lang('选择默认桌面','Default launcher'),()=>Vehicle.action('homes'))
+  entry(list,lang('打开车载设置','Car settings'),()=>{
    const target=appsList.find(item=>item[1]==='车载设置')
    if(target)Vehicle.launch(target[0])
    else Vehicle.action('carSettings')
   },'carSettings')
-  entry(list,'应用权限',()=>Vehicle.action('permissions'))
-  entry(list,'定位设置',()=>Vehicle.action('location'))
+  entry(list,lang('应用权限','App permissions'),()=>Vehicle.action('permissions'))
+  entry(list,lang('定位设置','Location settings'),()=>Vehicle.action('location'))
+  entry(list,EN?'Language · English  /  中文':'语言 · 中文  /  English',()=>Vehicle.action('language'),'language')
  }else if(page==='dock'){
   list.id='dockSlots';list.pinTarget=pinned;drawSlots(pinned)
  }else if(page==='map'){
-  list.innerHTML='<div class="wide">内置大阿德路网和参考限速。首次下载约 2.65 GB，建议预留 4 GB。仅在前台使用非计费 Wi-Fi，可断点续传。<br>全澳路网含塔州。大陆限速含首都领地，不含塔州。Geofabrik 数据仅覆盖部分道路，临时、学校及可变限速请以现场标志为准。<br>© OpenStreetMap contributors · ODbL · openstreetmap.org/copyright<br>Mapsforge 0.25.0 · LGPL · github.com/mapsforge/mapsforge</div><div id="mapStatus" class="wide"></div>'
-  entry(list,'下载或更新全澳路网和大陆限速',()=>Vehicle.action('update'))
-  entry(list,'每周自动更新路网和限速',()=>Vehicle.action('auto'),'autoMap')
-  list.appendChild(list.firstElementChild)
+  drawMapSettings(list)
  }else list.innerHTML='<div class="wide" id="diagnostic"></div>'
  if(healthData.length)health(healthData)
 }
+function mapState(){
+ return JSON.stringify([healthData[11],...healthData.slice(13),options.miles])
+}
+function drawMapSettings(list){
+ const [online,hasMap,hasGrid,busy,installed]=healthData.slice(13)
+ list.textContent=''
+ const add=(id,zh,en,action,disabled=false)=>{
+  entry(list,lang(zh,en),()=>Vehicle.action(action),id)
+  $('#'+id).disabled=!!disabled
+ }
+ const status=document.createElement('div')
+ status.id='mapStatus';status.className='wide';status.dataset.state=mapState()
+ status.textContent=localStatus(healthData[3]||'')
+ list.append(status)
+ if(online){
+  add('updateMap',installed?'检查更新':'下载地图',installed?'Check for updates':'Download map','update',busy)
+  add('autoMap','每周自动更新 · '+(healthData[11]?'开':'关'),'Weekly updates · '+(healthData[11]?'On':'Off'),'auto')
+  add('removeSource','卸载','Uninstall','removeSource')
+ }else{
+  add('roadFile',hasMap?'替换路网地图':'导入路网地图',hasMap?'Replace map':'Import map','roadFile',busy)
+  add('limitFile',hasGrid?'替换限速数据':'导入限速数据',hasGrid?'Replace speed limits':'Import speed limits','limitFile',busy)
+  if(hasMap)add('removeRoad','删除路网地图','Remove map','removeRoad',busy)
+  if(hasGrid)add('removeLimits','删除限速数据','Remove speed limits','removeLimits',busy)
+ }
+ entry(list,lang('速度单位 · ','Speed units · ')+(options.miles?'mph':'km/h'),()=>{
+  options.miles=!options.miles;saveOptions();unitChanged();drawMapSettings(list)
+ },'speedUnit')
+ const info=document.createElement('div');info.className='wide mapNote'
+ info.textContent=(online?lang('地图来源 AU · 仅使用非计费 Wi-Fi','Source: AU · Unmetered Wi-Fi only'):
+ lang('路网使用 Mapsforge (.map)，限速使用 OpenStreetMap (.osm.pbf)。可分开导入，完成后可拔出 U 盘。','Use a Mapsforge .map for roads and an OpenStreetMap .osm.pbf for speed limits. Import separately. You can unplug the drive after import.'))+
+ '\n© OpenStreetMap contributors · ODbL · openstreetmap.org/copyright\nMapsforge 0.25.0 · LGPL · github.com/mapsforge/mapsforge'
+ if(!online)$('#speedUnit').classList.add('wide')
+ list.append(info)
+}
 function vehicleInit(){
  try{options=JSON.parse(Vehicle.getPrefs())||{}}catch{}
- setupMap();illumination('unknown')
+ if(EN)names.splice(0,7,'Maps','Bluetooth','Phone','Radio','EQ','Settings','Apps')
+ setupMap();unitChanged();illumination('unknown')
  app=i=>{
   closeSheet()
   if(i===5)systemPage('settings')
@@ -313,12 +357,12 @@ function vehicleInit(){
 
 function mountRadio(){
  const panel=$('.fm')
- panel.innerHTML=`<div class="fmhead row"><span class="row">${svg('M12 20V11 M9 20h6 M8 6a6 6 0 0 0 0 9 M16 6a6 6 0 0 1 0 9 M5 3a10 10 0 0 0 0 15 M19 3a10 10 0 0 1 0 15',25,false)} 收音机</span><button id="band">波段</button></div>
+ panel.innerHTML=`<div class="fmhead row"><span class="row">${svg('M12 20V11 M9 20h6 M8 6a6 6 0 0 0 0 9 M16 6a6 6 0 0 1 0 9 M5 3a10 10 0 0 0 0 15 M19 3a10 10 0 0 1 0 15',25,false)} ${lang('收音机','Radio')}</span><button id="band">${lang('波段','Band')}</button></div>
  <div class="freq row"><strong></strong><small></small></div>
  <div class="ruler"><div class="ticks"></div><i></i><div class="marks"></div></div>
  <div class="stationTray"><div class="presets"></div><div class="stationRail" hidden><i></i></div></div>
- <div class="row controls"><button aria-label="向下搜台">${svg('M12 5L5 12L12 19 M20 5L13 12L20 19',32,false)}</button>
- <button class="primary">打开收音机</button><button aria-label="向上搜台">${svg('M4 5L11 12L4 19 M12 5L19 12L12 19',32,false)}</button></div>`
+ <div class="row controls"><button aria-label="${lang('向下搜台','Seek down')}">${svg('M12 5L5 12L12 19 M20 5L13 12L20 19',32,false)}</button>
+ <button class="primary">${lang('打开收音机','Open radio')}</button><button aria-label="${lang('向上搜台','Seek up')}">${svg('M4 5L11 12L4 19 M12 5L19 12L12 19',32,false)}</button></div>`
  $('#band').onclick=()=>Vehicle.action('radioBand')
  panel.querySelectorAll('.controls button').forEach((b,i)=>b.onclick=()=>i===1?Car.open(3):Vehicle.action(i?'radioNext':'radioPrev'))
  attachStations($('.presets'))
@@ -330,7 +374,7 @@ function radioData([band,value,stations,status]){
  const format=n=>am?String(n):(n/100).toFixed(2)
  const known=valid(value)
  const hasBand=known||stations.some(valid)
- $('#band').textContent=(['FM1','FM2','AM'][band]||'波段')+' ↻'
+ $('#band').textContent=(['FM1','FM2','AM'][band]||lang('波段','Band'))+' ↻'
  $('.freq strong').textContent=known?format(value):'—'
  $('.freq small').textContent=am?'kHz':band>=0||known?'MHz':''
  const lo=am?Math.min(522,value||522):known&&value<8750?Math.min(7600,value):8750
@@ -343,7 +387,7 @@ function radioData([band,value,stations,status]){
 
  if(!hasBand){
   const label=document.createElement('span')
-  label.textContent=status||'等待频率回传'
+  label.textContent=localStatus(status)||lang('等待频率回传','Waiting for frequency')
   marks.append(label)
  }
  const row=$('.presets'),list=[...new Set(stations.filter(valid))]
@@ -363,9 +407,9 @@ function radioData([band,value,stations,status]){
     row.append(cell)
    }
   }else{
-   entry(row,'上一预设',()=>Vehicle.action('presetPrev'))
-   entry(row,known?'刷新台表':'重新读取',()=>Vehicle.action('radioRetry'),'radioRetry')
-   entry(row,'下一预设',()=>Vehicle.action('presetNext'))
+   entry(row,lang('上一预设','Previous'),()=>Vehicle.action('presetPrev'))
+   entry(row,known?lang('刷新台表','Refresh'):lang('重新读取','Retry'),()=>Vehicle.action('radioRetry'),'radioRetry')
+   entry(row,lang('下一预设','Next'),()=>Vehicle.action('presetNext'))
   }
   row.scrollLeft=keep
   const rail=$('.stationRail')

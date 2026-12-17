@@ -59,14 +59,14 @@ final class Launcher {
      if(a.exported&&a.enabled&&a.applicationInfo.enabled&&(a.permission==null||h.checkSelfPermission(a.permission)==PackageManager.PERMISSION_GRANTED)){
       eq=component.flattenToString();
       ResolveInfo r=new ResolveInfo();r.activityInfo=a;
-      entries.putIfAbsent(eq,r);labels.put(eq,"音效");break;
+      entries.putIfAbsent(eq,r);labels.put(eq,h.english()?"EQ":"音效");break;
      }
     }catch(PackageManager.NameNotFoundException|RuntimeException ignored){}
     List<String> keys=new ArrayList<>(labels.keySet());
     java.text.Collator order=java.text.Collator.getInstance();
     keys.sort((a,b)->order.compare(labels.get(a),labels.get(b)));
     for(String id:keys)rows.put(new JSONArray().put(id).put(labels.get(id)).put(removable(entries.get(id))));
-   }catch(RuntimeException ex){h.handler.post(()->h.notifyUser("无法读取应用列表"));}
+   }catch(RuntimeException ex){h.handler.post(()->h.notifyUser(h.english()?"Cannot load apps":"无法读取应用列表"));}
    JSONArray defaults=new JSONArray();
    for(int i=0;i<5;i++){
     String id="";
@@ -121,7 +121,7 @@ final class Launcher {
   h.worker.execute(()->{
    ResolveInfo entry=entries.get(id);
    if(entry==null||uninstall&&!removable(entry)){
-    h.handler.post(()->h.notifyUser("该应用不可用或不支持卸载"));return;
+    h.handler.post(()->h.notifyUser(h.english()?"App unavailable or cannot be uninstalled":"该应用不可用或不支持卸载"));return;
    }
    android.net.Uri uri=android.net.Uri.fromParts("package",entry.activityInfo.packageName,null);
    Intent details=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,uri);
@@ -130,16 +130,16 @@ final class Launcher {
     if(uninstall){
      // Android owns the confirmation dialog and performs the removal.
      try{h.startActivity(new Intent(Intent.ACTION_DELETE,uri));return;}
-     catch(ActivityNotFoundException|SecurityException ignored){h.notifyUser("请在应用详情中管理");}
+     catch(ActivityNotFoundException|SecurityException ignored){h.notifyUser(h.english()?"Manage this app in App info":"请在应用详情中管理");}
     }
     try{h.startActivity(details);}
-    catch(RuntimeException ex){h.notifyUser("无法打开应用详情");}
+    catch(RuntimeException ex){h.notifyUser(h.english()?"Cannot open app info":"无法打开应用详情");}
    });
   });
  }
  void launch(String id){
   h.worker.execute(()->{
-   if(!entries.containsKey(id)){h.handler.post(()->h.notifyUser("应用不可用，请重新选择"));return;}
+   if(!entries.containsKey(id)){h.handler.post(()->h.notifyUser(h.english()?"App unavailable. Choose another app.":"应用不可用，请重新选择"));return;}
    ComponentName c=ComponentName.unflattenFromString(id);
    h.handler.post(()->{
     if(!h.live)return;
@@ -147,7 +147,7 @@ final class Launcher {
      Intent intent=DEFAULTS[4].equals(c.getPackageName())?new Intent().setComponent(c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK):Intent.makeMainActivity(c);
      h.startActivity(intent);
     }
-    catch(RuntimeException ex){h.notifyUser("应用不可用，请重新选择");refresh();}
+    catch(RuntimeException ex){h.notifyUser(h.english()?"App unavailable. Choose another app.":"应用不可用，请重新选择");refresh();}
    });
   });
  }

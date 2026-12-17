@@ -26,7 +26,7 @@ final class MapTransfer {
    }
    if(code!=200)throw new IOException("HEAD "+code);
    url=source;size=c.getContentLengthLong();etag=c.getHeaderField("ETag");
-   if(size<(limits?1000000:100000000)||size>(limits?800000000:5000000000L)||etag==null||!etag.startsWith("\"")||!etag.endsWith("\""))throw new IOException("metadata");
+   if(size<=0||etag==null||!etag.startsWith("\"")||!etag.endsWith("\""))throw new IOException("metadata");
   }finally{c.disconnect();}
   if(limits){
    c=n.open(url+".md5","GET");

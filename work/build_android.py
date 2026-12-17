@@ -1,5 +1,4 @@
 from pathlib import Path
-import struct
 import subprocess as sp, os, zipfile, shutil
 root=Path(__file__).resolve().parents[1]
 os.chdir(root)
@@ -14,29 +13,6 @@ if not (keydir/'debug.p12').exists():
  sp.run(run_key,check=True)
 def run(*args): sp.run(args,check=True)
 def sign(*args): run(jdk/'java.exe','-jar',bt/'lib/apksigner.jar',*args)
-def pack_grid():
- # Include only 0.005-degree cells intersecting the bundled Greater Adelaide map.
- with Path('work/maps/adelaide.map').open('rb') as f:
-  south,west,north,east=struct.unpack_from('>4i',f.read(60),44)
- original=0
- raw=Path('work/maps/limits.bin').read_bytes()
- magic,count,size=struct.unpack_from('>III',raw)
- if magic!=0x53414c31 or not 0<count<=200000:raise ValueError('grid header')
- table=bytearray(struct.pack('>III',0x53414c32,count,size))
- data=bytearray()
- pos=12
- for i in range(count):
-  key,n=struct.unpack_from('>II',raw,pos)
-  if not n or n%10:raise ValueError('tile length')
-  x,y=key>>16,-(key&65535)
-  if west//5000<=x<=east//5000 and south//5000<=y<=north//5000:
-   table.extend(struct.pack('>II',key,len(data)))
-   data.extend(raw[pos+8:pos+8+n])
-  original+=n
-  pos+=8+n
- if pos!=len(raw) or original!=size or not data:raise ValueError('grid length')
- struct.pack_into('>II',table,4,(len(table)-12)//8,len(data))
- return table+data
 def build(module, name, sources, page=None):
  desk=Path('work')/module
  t=Path('work/classes')/(module+'-release')
@@ -56,8 +32,7 @@ def build(module, name, sources, page=None):
   for dex in t.glob('classes*.dex'): z.write(dex,dex.name)
   if page:
    z.writestr('assets/index.html',page.encode())
-   z.writestr('assets/limits.bin',pack_grid(),compress_type=zipfile.ZIP_STORED)
-   for item in ['adelaide.map','COPYING','COPYING.LESSER','README.md','NOTICE.txt']:
+   for item in ['COPYING','COPYING.LESSER','README.md','NOTICE-app.txt']:
     z.write(Path('work/maps')/item,'assets/'+item,compress_type=zipfile.ZIP_DEFLATED)
  run(bt/'zipalign.exe','-f','4',t/'base.apk',t/'aligned.apk')
  sign('sign','--ks',str(keydir/'debug.p12'),'--ks-pass','pass:android','--out',t/'signed.apk',t/'aligned.apk')

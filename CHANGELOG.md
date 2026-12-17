@@ -1,28 +1,32 @@
-# 更新记录
+# Changelog
 
-## 未发布
+## v1.0.0
+
+- Added an English interface.
+- Removed bundled maps. Import, replace or remove `.map` road maps and `.osm.pbf` speed limit data separately from local storage or USB drives.
+- Display speed and advisory speed limits in km/h or mph.
+- Fixed a radio display issue that could block taps on the band button.
 
 ## v1.0.0-beta.4 · 2026-12-17
 
-* 新增鼓点调节，改善内圈缩放与音乐节奏的同步。
+- Added beat controls and improved how the inner ring pulses in time with the music.
 
 ## v1.0.0-beta.3 · 2026-12-17
 
-* 恢复律动内圈随鼓点缩放的效果。
+- Restored the inner ring’s beat animation.
 
 ## v1.0.0-beta.2 · 2026-12-17
 
-* 地图与音乐律动跟随屏幕刷新同步绘制，最高 60 FPS。实际帧率取决于设备和运行负载。
-* 在两次 GPS 定位之间，地图根据速度、加减速和方向预测最多 1 秒的移动。检测到停车后停止预测。道路和限速查询仍使用实测位置。
-* 地图复用附近道路和路名的绘制结果，指南针与地图合并绘制，保留点击切换朝向的操作。
-* 音乐频谱独立采样，绘制时读取最新数据，减少积压和延迟。
+- Synchronized the map and visualizer with the display refresh cycle at up to 60 FPS. Actual frame rates depend on hardware and workload.
+- Between GPS fixes, the map predicts up to one second of movement using speed, acceleration and heading. Prediction stops when the vehicle stops. Road and speed limit lookups still use measured positions.
+- Reused nearby road and label rendering and drew the compass with the map. Tap the compass to switch orientation.
+- Sampled the spectrum independently and used the most recent data when drawing to reduce backlog and lag.
 
 ## v1.0.0-beta.1 · 2026-12-16
 
-首个公开测试版，Android 构建号 25。
+First public beta, Android build 25.
 
-* 支持按组件绑定五个快捷入口、长按替换和位置互换。
-* 蓝牙音乐卡支持曲目信息、单行歌词、日夜配色和可调频谱。
-* 内置大阿德莱德离线路网和参考限速，支持下载全澳路网及澳洲大陆限速。
-* 收音机按原厂返回的频率生成可横滑列表，增加状态请求、重读与故障诊断。
-
+- Added five component-based shortcuts with long-press replacement and swapping.
+- Added track information, single-line lyrics, day and night colours and an adjustable spectrum to the Bluetooth music card.
+- Bundled Greater Adelaide roads and advisory speed limits, with downloads for nationwide roads and mainland Australian speed limits.
+- Built a horizontally scrollable list from frequencies returned by the factory radio and added status requests, retries and diagnostics.

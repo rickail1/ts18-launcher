@@ -1,32 +1,30 @@
-# 本地构建与测试
+# Local builds and tests
 
-当前构建脚本面向 Windows。需要 Python 3.10 或更高版本、完整 JDK 和 Android SDK。已在 Python 3.12 和 JDK 27 环境验证。请将 java、javac 加入 PATH，并将 JAVA_HOME 指向 JDK 根目录。
+The build scripts run on Windows. Install Python 3.10 or later, a full JDK and the Android SDK. Add `java` and `javac` to `PATH` and set `JAVA_HOME` to the JDK root.
 
-默认从 ANDROID_HOME 或 ANDROID_SDK_ROOT 读取 platforms/android-29/android.jar 和 build-tools/36.0.0。也可以用 ANDROID_JAR 和 TS18_TOOLS 分别指定 android.jar 文件和包含 aapt2.exe、zipalign.exe、lib/d8.jar、lib/apksigner.jar 的工具目录。
+By default, the scripts look for `platforms/android-29/android.jar` and `build-tools/36.0.0` under `ANDROID_HOME` or `ANDROID_SDK_ROOT`. To override these paths, set `ANDROID_JAR` to the platform file and `TS18_TOOLS` to the build tools directory.
 
-在仓库根目录打开 PowerShell，执行以下命令。
+Open PowerShell in the repository root. Run `python build.py test` for offline tests only. Run `python build.py` to run the tests and build the APK.
 
-```powershell
-python build.py test
-python build.py
-```
+- Files ending in `-debug.apk` under `dist/` use a local signing key and cannot be installed over a release build. Keep the key generated in `.local/` on the first build out of version control.
+- Open `dist/preview.html` on a computer to try the interface with simulated apps, locations and media.
+- Open `dist/replay.html` to run the UI replay. A page title starting with `PASS` indicates success. Factory services, the file picker and physical USB devices still need testing on the head unit.
 
-第一条命令运行媒体、限速、下载和模拟收音机测试。第二条命令会再跑一次测试，然后在临时目录编译、打包和签名。
+## Project layout
 
-- dist/ 下的 debug.apk 后缀文件为本机调试包。首次构建会在 .local/ 生成调试密钥，请勿提交。调试包不能直接覆盖使用发布密钥签名的版本。
-- dist/preview.html 为电脑交互预览，使用模拟定位、应用和媒体数据。
-- 用浏览器打开 dist/replay.html，页面标题以 PASS 开头表示页面回放通过。电脑回放无法验证原厂接口是否可用。
+| Path | Contents |
+| --- | --- |
+| `work/desk/` | Launcher UI, head unit integration, map import and packaging |
+| `work/probe/CloudCaption.java` | Media metadata and lyrics |
+| `work/maps/` | Map dependencies, test data and licence notices |
+| `outputs/TS18-Record.html` | Page template used by the build |
+| `tests/` | Offline tests |
 
-## 目录
+The version comes from `work/desk/AndroidManifest.xml`. Run `python work/desk/version.py` to see the tag, release title, APK filename and prerelease flag.
 
-- work/desk/ 包含安卓桌面、车机接口、网页组件和打包入口。
-- work/probe/CloudCaption.java 处理媒体信息和歌词。
-- work/maps/ 包含地图依赖、内置数据和回放样本。
-- outputs/TS18-Record.html 是构建输入模板，请保留。更改模板后需要复核 work/desk/build.py 中的补丁与模板校验值。
-- tests/ 包含离线测试。
+<details>
+<summary>Australian map source maintenance and migration</summary>
 
-## 版本
+Under **Offline maps → Import map**, select an empty file named `AU.map` with a size of 0 bytes. Once enabled, the source lets you download Australian roads and advisory speed limits, check for updates or enable weekly checks. A non-empty file with the same name is treated as a regular map.
 
-版本信息取自 work/desk/AndroidManifest.xml。运行 `python work/desk/version.py` 可查看标签、发布标题、APK 名称和预发布标志。
-
-日常改动先写入更新记录的「未发布」部分。兼容修复递增修订号，兼容的新功能递增次版本号，不兼容变更递增主版本号。Beta 和 RC 使用预发布标签。需要覆盖升级的不同构建独立递增 versionCode，已发布的标签和安装包保留不变。
+</details>

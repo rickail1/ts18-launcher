@@ -49,12 +49,12 @@ document.title='TS18 RELEASE_TAG · 阿德莱德离线回放'
 document.body.classList.remove('vehicle')
 const limits=LIMIT_SAMPLES
 let driving=true,signal=true,distance=0,ts=58
-const route=[[ -19,542],[-30,364],[-32,332],[-37,236],[-42,166],[-44,136],[-49,65],[-56,-59],[-69,-252],[-88,-525]]
+const route=[[-44,554],[-48,496],[-56,336],[-61,260],[-65,193],[-72,175],[-81,161],[-121,101],[-130,77],[-135,0],[-133,-49],[-118,-84],[-97,-127],[-89,-148],[-91,-196],[-95,-265],[-104,-421],[-110,-530]]
 function replayFix(){
  if(!signal){position([null,null,null,null,'等待 GPS 定位']);return}
  let y=536-distance*16.1,j=1;while(j<route.length-1&&y<route[j][1])j++
  let [a,b]=route[j-1],[g,h]=route[j],x=a+(g-a)*(y-b)/(h-b)
- position([-35-y/111320,138.558+x/(111320*Math.cos(-35*Math.PI/180)),driving?58:0,Math.atan2(g-a,b-h)*180/Math.PI,'等待路网',6,driving?limits[distance]:0])
+ position([-34.9285-y/111320,138.6007+x/(111320*Math.cos(-34.9285*Math.PI/180)),driving?40:0,Math.atan2(g-a,b-h)*180/Math.PI,'等待路网',6,driving?limits[distance]:0])
 }
 function mockMedia(){
  if(waiting){receive(null);return}
@@ -64,7 +64,7 @@ function mockMedia(){
 // Synthetic spectrum exists only in this desktop replay.
 setInterval(()=>{if(!waiting&&testPlay&&!radio&&!calling)useFFT(Array.from({length:64},(_,i)=>Math.round(14+13*Math.sin(i*.31+performance.now()/180))))},80)
 toolbar=()=>{
- $('nav').innerHTML='<b>限速回放 · Marion Rd</b>'
+ $('nav').innerHTML='<b>限速回放 · Adelaide CBD</b>'
  for(const [t,fn] of [[driving?'停车':'行驶',()=>driving=!driving],[signal?'失去定位':'恢复定位',()=>signal=!signal],['昼夜',()=>{options.theme='auto';illumination(night?'day':'night')}],['来电',()=>callEvent([calling?0:1,'测试来电'])],[waiting?'恢复音乐':'断开蓝牙',()=>{waiting=!waiting;audioSource([8]);mockMedia()}],['音源',()=>{audioSource([radio?8:1]);demoRadio()}],['设置',()=>app(5)]]){
  const b=document.createElement('button');b.textContent=t;b.onclick=()=>{fn();replayFix();toolbar()};$('nav').append(b)}
 }

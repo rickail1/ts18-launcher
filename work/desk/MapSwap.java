@@ -9,11 +9,9 @@ final class MapSwap{
   try{
    Roads test=new Roads(incoming.getPath());
    try{
-    if(test.area(-34.9285,138.6007).length()<1000)throw new IOException("empty Adelaide");
+    if(test.area(Region.CENTER[0],Region.CENTER[1]).length()<1000)throw new IOException("empty center");
     if(incoming.length()>=100000000L){
-     double[][] samples={{-33.8688,151.2093},{-37.8136,144.9631},{-35.2809,149.13},{-27.4698,153.0251},
-                         {-31.9523,115.8613},{-42.8821,147.3272},{-12.4634,130.8456}};
-     for(double[] point:samples)if(test.area(point[0],point[1]).length()<1000)throw new IOException("incomplete map");
+     for(double[] point:Region.SAMPLES)if(test.area(point[0],point[1]).length()<1000)throw new IOException("incomplete map");
     }
    }
    finally{test.close();}

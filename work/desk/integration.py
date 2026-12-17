@@ -106,17 +106,17 @@ function replay(){
    return ctx.getImageData(Math.floor(x*c.width/w),Math.floor(y*c.height/h),1,1).data[3]
   }
   north=false
-  roadData([-35,138.558,[[2,'Side','',0,60,0,60,20,60,60,60,100,60],[3,'Main','A1',20,-90,110,-90],[0,'Town','',120,135]]])
-  position([-35,138.558,20,0,'',5,50])
+  roadData([-34.9285,138.6007,[[2,'Side','',0,60,0,60,20,60,60,60,100,60],[3,'Main','A1',20,-90,110,-90],[0,'Town','',120,135]]])
+  position([-34.9285,138.6007,20,0,'',5,50])
   const names=roadCache.labels
   check(names.map(v=>v.s).join(',')==='A1,Town,Main,Side','label priority')
   check(names[3].mid.map(v=>v.x).join(',')==='40,80,10','longest segment first with stable ties')
-  position([-35.00005,138.558,20,44,'',5,50])
+  position([-34.92855,138.6007,20,44,'',5,50])
   check(roadCache.labels===names,'reuse projected candidates')
-  roadData([-35,138.558,[[1,'','',70,110,270,110]]])
+  roadData([-34.9285,138.6007,[[1,'','',70,110,270,110]]])
   for(const [speed,z] of [[20,1.05],[60,.71],[90,.47]]){
    for(const [e,b] of [[0,0],[20,90],[45,171],[120,270],[205,322]]){
-    position([-35,138.558+e/(111320*Math.cos(35*Math.PI/180)),speed,b,'',5,0])
+    position([-34.9285,138.6007+e/(111320*Math.cos(34.9285*Math.PI/180)),speed,b,'',5,0])
     const a=b*Math.PI/180,sn=Math.sin(a),cs=Math.cos(a)
     const verifyLine=()=>{
      const x=397+panX+z*((170-e)*cs+110*sn),y=316+panY+z*(110*cs-(170-e)*sn)
@@ -132,16 +132,16 @@ function replay(){
     panX=28;panY=12;renderRoads();verifyLine();centerMap()
    }
   }
-  roadData([-35,138.558,[]])
+  roadData([-34.9285,138.6007,[]])
   check(!alpha(397+.47*(-35*Math.cos(322*Math.PI/180)+110*Math.sin(322*Math.PI/180)),316+.47*(110*Math.cos(322*Math.PI/180)+35*Math.sin(322*Math.PI/180))),'old road cleared')
   position([null,null,null,null,''])
   check(!alpha(397,316),'lost fix hides marker')
-  const gps=(m,v,b,t,age=0,valid=true)=>position([-35+m/111320,138.558,v,b,'',5,60,null,null,t,age,valid])
+  const gps=(m,v,b,t,age=0,valid=true)=>position([-34.9285+m/111320,138.6007,v,b,'',5,60,null,null,t,age,valid])
   const close=(v,n)=>Math.abs(v-n)<.001
   gps(0,36,0,1000);gps(10,36,0,2000)
   check(follow&&followFrame&&follow.interval===frameBudget,'moving')
   const actual=fix.slice()
-  const atTime=ms=>(cameraAt(follow.start+ms).lat+35)*111320
+  const atTime=ms=>(cameraAt(follow.start+ms).lat+34.9285)*111320
   check(close(atTime(500),15)&&close(atTime(3000),20),'bounded projection')
   check(fix.join()===actual.join()&&$('.limit').textContent==='60','real fix retained')
   follow.start-=1000
@@ -155,7 +155,7 @@ function replay(){
   gps(46,4,72,6000)
   check(follow.accel<0&&follow.horizon<200&&follow.interval===frameBudget,'bounded braking')
   gps(47,0,72,7000);gps(49,0,72,8000)
-  check(!follow&&!followFrame&&close((fix[0]+35)*111320,47),'stop drift')
+  check(!follow&&!followFrame&&close((fix[0]+34.9285)*111320,47),'stop drift')
   gps(97,0,72,9000)
   check(pendingJump&&fix[9]===8000&&!$('.limit').textContent,'outlier held')
   gps(47,0,72,10000)
@@ -171,9 +171,9 @@ function replay(){
   north=oldNorth
  }
  audioSource([8]);roadData(sample)
- const path=sample[2].find(w=>w[1]==='Marion Road'&&w[2]==='A14'&&Math.abs(w[3])<350&&Math.abs(w[4])<350)
+ const path=sample[2].find(w=>w[1]==='King William Street'&&Math.abs(w[3])<350&&Math.abs(w[4])<350)
  const brg=Math.atan2(path[5]-path[3],path[4]-path[6])*180/Math.PI
- const a=[-35-path[4]/111320,138.558+path[3]/(111320*Math.cos(-35*Math.PI/180)),59,brg,'匹配中',8]
+ const a=[sample[0]-path[4]/111320,sample[1]+path[3]/(111320*Math.cos(sample[0]*Math.PI/180)),59,brg,'匹配中',8]
  position(a);check($('.num').textContent==='59','speed');check($('.road').style.display==='none','no road pill')
  panX=80;renderRoads();check($('.road').style.display!=='none','recenter');$('.road').click()
  check(!panX&&$('.road').style.display==='none','centered')

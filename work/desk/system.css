@@ -50,3 +50,23 @@
 #appActions button{width:100%;font-size:23px;min-height:68px;border-top:1px solid #ffffff24;transition:none}
 #appActions button:active{background:#2c435a}
 #appUninstall{color:#ff998d}
+
+.sysbody .mapNote{font-size:16px;line-height:1.5;opacity:.82}
+.sysbody button:disabled{opacity:.45}
+#mapStatus{font-weight:600}
+:lang(en) .sysbody button{font-size:21px;line-height:1.15}
+:lang(en) .dock .app{font-size:17px}
+:lang(en) .fm .primary{font-size:19px}
+:lang(en) #carMix label{font-size:18px}
+:lang(en) #diagnostic{font-size:19px;overflow-wrap:anywhere}
+
+.settingsList{gap:9px 12px}
+.settingsList button{min-height:56px}
+#language{grid-column:1/-1}
+#emptyMap:not([hidden]){position:absolute;left:252px;top:210px;width:290px;height:170px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;border-radius:30px;background:var(--glass);color:inherit;font-size:25px;font-weight:600}
+#emptyMap small{font-size:17px;font-weight:500;color:var(--secondary)}
+#emptyMap svg{color:#307ada}
+
+#emptyMap[hidden]{display:none}
+.vehicle .fm .freq{pointer-events:none}
+.vehicle .fm #band{position:relative;z-index:1}

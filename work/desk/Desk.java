@@ -24,7 +24,7 @@ public class Desk extends Activity {
    " service="+(vehicle.bound!=null)+" source="+vehicle.source+" bt="+vehicle.bt+
    " fftInterval="+fftInterval+" slowFrames="+slowFrames+" advancing="+caption.playing(SystemClock.elapsedRealtime())+" trackChanges="+caption.changes+" lyricUpdates="+caption.lines+" seeks="+caption.seeks+
    " id3="+vehicle.packets+" fft="+soundSamples+" fixes="+vehicle.fixes+" gps="+vehicle.listening+
-   " limitDb="+(vehicle.limits!=null)+" limitVisible="+(vehicle.limit>0)+" light="+vehicle.light+" errors="+vehicle.errors+" tuner="+vehicle.tuner.diagnostic()+" map="+vehicle.maps.status);
+   " limitDb="+(vehicle.maps.hasLimits())+" limitVisible="+(vehicle.limit>0)+" light="+vehicle.light+" errors="+vehicle.errors+" tuner="+vehicle.tuner.diagnostic()+" map="+vehicle.maps.status);
  }
  void js(String fn,String arg){if(live&&vehicle.ready)web.evaluateJavascript("window."+fn+" && "+fn+"("+arg+")",null);}
  void refreshFix(){vehicle.refresh();}
@@ -184,6 +184,8 @@ public class Desk extends Activity {
   super.onCreate(state);
   // Leave the navigation keys, indicators and notification shade to TS18 SystemUI.
   getWindow().setStatusBarColor(0xff0c1827);
+  if(!getPreferences(0).contains("english"))
+   getPreferences(0).edit().putBoolean("english",!getPreferences(0).getBoolean("asked",false)).apply();
   vehicle=new Vehicle(this);web=new WebView(this);web.addJavascriptInterface(vehicle,"Vehicle");
   WebSettings settings=web.getSettings();
   settings.setJavaScriptEnabled(true);
@@ -198,7 +200,7 @@ public class Desk extends Activity {
    }
   });
   web.setWebViewClient(new WebViewClient(){
-   @Override public void onPageFinished(WebView view,String url){vehicle.ready=true;if(live){vehicle.launcher.refresh();vehicle.loadAssets();vehicle.snapshot();}}
+   @Override public void onPageFinished(WebView view,String url){vehicle.ready=true;lastMedia=null;if(live){vehicle.launcher.refresh();vehicle.loadAssets();vehicle.snapshot();}}
    @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail details){
     if(!isFinishing())recreate();
     return true;
@@ -243,6 +245,10 @@ public class Desk extends Activity {
    }catch(RuntimeException ignored){}
   }
  };
+ @Override protected void onActivityResult(int code,int result,Intent data){
+  super.onActivityResult(code,result,data);
+  if(result==RESULT_OK&&data!=null)vehicle.maps.picker.result(code,data.getData());
+ }
  @Override protected void onStart(){
   super.onStart();live=true;web.onResume();web.resumeTimers();bindControls();vehicle.start();
   registerReceiver(receiver,new IntentFilter(PREFIX+"SEND_ID3_INFO"));poll.run();
@@ -266,6 +272,7 @@ public class Desk extends Activity {
   try{bound=bindService(i,connection,BIND_AUTO_CREATE);}catch(SecurityException e){bound=false;}
  }
  void unbindControls(){if(bound)unbindService(connection);bound=false;command=null;}
+ boolean english(){return getPreferences(0).getBoolean("english",true);}
  void notifyUser(String msg){handler.post(()->{if(live)android.widget.Toast.makeText(this,msg,android.widget.Toast.LENGTH_SHORT).show();});}
  class Controls {
   @JavascriptInterface public String takeSpectrum(){
@@ -290,17 +297,17 @@ public class Desk extends Activity {
    handler.post(()->{
     if(!live)return;
     IBinder service=command;
-    if(service==null){notifyUser("原厂蓝牙控制服务未连接");return;}
+    if(service==null){notifyUser(english()?"Bluetooth service disconnected":"原厂蓝牙控制服务未连接");return;}
     worker.execute(()->{
      if(service!=command)return;
      Parcel data=Parcel.obtain(),reply=Parcel.obtain();
      try{
       String descriptor="com.tw.service.xt.aidl.ITWCommandAidl";
-      if(!descriptor.equals(service.getInterfaceDescriptor())){notifyUser("原厂接口版本不匹配");return;}
+      if(!descriptor.equals(service.getInterfaceDescriptor())){notifyUser(english()?"Incompatible factory service":"原厂接口版本不匹配");return;}
       data.writeInterfaceToken(descriptor);
       if(service.transact(code,data,reply,0))reply.readException();
-      else notifyUser("原厂蓝牙控制不可用");
-     }catch(RemoteException|RuntimeException e){notifyUser("原厂蓝牙指令未能送达");}
+      else notifyUser(english()?"Bluetooth controls unavailable":"原厂蓝牙控制不可用");
+     }catch(RemoteException|RuntimeException e){notifyUser(english()?"Bluetooth command failed":"原厂蓝牙指令未能送达");}
      finally{data.recycle();reply.recycle();}
     });
    });
@@ -311,8 +318,8 @@ public class Desk extends Activity {
     String[] apps=Launcher.DEFAULTS;
     if(i<0||i>=apps.length)return;
     Intent intent=getPackageManager().getLaunchIntentForPackage(apps[i]);
-    try{if(intent!=null)startActivity(intent);else notifyUser("未找到应用入口");}
-    catch(RuntimeException e){notifyUser("无法打开原厂应用");}
+    try{if(intent!=null)startActivity(intent);else notifyUser(english()?"App not found":"未找到应用入口");}
+    catch(RuntimeException e){notifyUser(english()?"Cannot open factory app":"无法打开原厂应用");}
    });
   }
  }

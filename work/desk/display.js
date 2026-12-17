@@ -82,7 +82,7 @@ function showProgress(){
  stamps.forEach((el,i)=>{if(el.textContent!==times[i])el.textContent=times[i]})
 }
 function receive(packet,rebind=false){
- const [name,who,line,ms,len,advancing]=packet||['等待蓝牙音乐','请在手机上播放音乐','',-1,0,false]
+ const [name,who,line,ms,len,advancing]=packet||[lang('等待蓝牙音乐','No music'),lang('请在手机上播放音乐','Play on phone'),'',-1,0,false]
  const key=JSON.stringify([name,who,len])
  const changed=trackKey!==key
 
@@ -105,7 +105,7 @@ function receive(packet,rebind=false){
  if(toggle||changed||rebind)setAnimation()
  if(radio)return
  const label=$('#media .title')
- const text=name||'未知曲目'
+ const text=name||lang('未知曲目','Unknown track')
  fitTitle(label.firstChild,text)
  fitTitle(label.lastChild,who||'')
  fitLine(line,next,key)
@@ -117,7 +117,7 @@ function receive(packet,rebind=false){
  const button=$('.primary')
  if(button.dataset.play!==String(next)){
   button.dataset.play=String(next);button.innerHTML=svg(next?pause:go,32)
-  button.setAttribute('aria-label',next?'暂停':'播放')
+  button.setAttribute('aria-label',next?lang('暂停','Pause'):lang('播放','Play'))
  }
 }
 function applyCar(){
@@ -134,7 +134,7 @@ function applyCar(){
  const clockNow=()=>{
    const d=new Date()
    $('.clock').textContent=clock(d.getHours()*60+d.getMinutes())
-   $('.date').innerHTML=(d.getMonth()+1)+'月'+d.getDate()+'日<small>星期'+'日一二三四五六'[d.getDay()]+'</small>'
+   $('.date').innerHTML=EN?d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+'<small>'+d.toLocaleDateString('en-GB',{weekday:'short'})+'</small>':(d.getMonth()+1)+'月'+d.getDate()+'日<small>星期'+'日一二三四五六'[d.getDay()]+'</small>'
    setTimeout(clockNow,60000-Date.now()%60000+30)
  }
  fit=()=>{

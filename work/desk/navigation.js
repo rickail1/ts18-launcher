@@ -170,6 +170,20 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)stopFollow()
  else if(fix)renderRoads()
 })
+function unitChanged(){
+ $('.speed .unit').textContent=options.miles?'mph':'km/h'
+ if(fix)showSign(fix)
+ renderRoads()
+}
+function showSign(data){
+ const sign=$('.speed .limit'),raw=data[6],mph=raw>150&&raw<=250
+ const valid=data[0]!=null&&Number.isInteger(raw)&&(mph||raw>=10&&raw<=130&&raw%5===0)
+ const value=mph?(options.miles?raw-150:Math.round((raw-150)*1.609344)):(options.miles?Math.round(raw/1.609344):raw)
+ const text=valid?String(value):''
+ if(sign.textContent!==text)sign.textContent=text
+ sign.style.visibility=valid?'visible':'hidden'
+ sign.setAttribute('aria-label',valid?lang('离线参考限速 ','Speed limit ')+text+(options.miles?' mph':' km/h'):lang('限速未知','Unknown speed limit'))
+}
 function position(data){
  const prev=fix,now=performance.now(),from=cameraAt(now)
  const sign=$('.speed .limit')
@@ -183,7 +197,7 @@ function position(data){
    if(!pendingJump||data[9]<=pendingJump[9]||
       metres(pendingJump,data)>maxSpeed*(data[9]-pendingJump[9])/1000+tolerance+5){
     pendingJump=data
-    sign.style.visibility='hidden';sign.textContent='';sign.setAttribute('aria-label','限速未知')
+    sign.style.visibility='hidden';sign.textContent='';sign.setAttribute('aria-label',lang('限速未知','Unknown speed limit'))
     return
    }
   }
@@ -193,11 +207,7 @@ function position(data){
  }
  pendingJump=null
  fix=data
- const value=data[6]
- const valid=data[0]!=null&&Number.isInteger(value)&&value>=10&&value<=130&&value%5===0
- if(sign.textContent!==(valid?String(value):''))sign.textContent=valid?String(value):''
- sign.style.visibility=valid?'visible':'hidden'
- sign.setAttribute('aria-label',valid?'离线参考限速 '+value+' km/h':'限速未知')
+ showSign(data)
  if(data[3]!=null)heading=data[3];else if(data[0]==null)heading=0
  if(prev&&data[0]!=null&&prev[0]!=null&&prev[2]===data[2]&&prev[3]===data[3]&&prev[0]===data[0]&&prev[1]===data[1]&&(!data[2]||prev[9]===data[9]))return
  startFollow(prev,from,now)
@@ -246,7 +256,7 @@ function drawMapCompass(c,rad,dark){
  }
  if(dial.north!==north){
   dial.north=north
-  button.title=north?'正北朝上':'车头朝上'
+  button.title=north?lang('正北朝上','North up'):lang('车头朝上','Heading up')
   button.setAttribute('aria-label',button.title)
  }
  dial.rad=rad
@@ -272,6 +282,11 @@ function roadSurface(cv){
 }
 function setupMap(){
  $('#map').innerHTML='<canvas id="roads" width="1280" height="720"></canvas><small class="credit">© OpenStreetMap contributors · Mapsforge</small>'
+ const empty=document.createElement('button')
+ empty.id='emptyMap';empty.hidden=true
+ empty.innerHTML=svg('M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',44,false)+'<span>'+lang('离线地图','Offline maps')+'</span><small>'+lang('点击管理地图','Manage maps')+'</small>'
+ empty.onclick=()=>systemPage('map')
+ $('#map').append(empty)
  const canvas=$('#roads')
  canvas.style.transform='translateZ(0)'
  let drag,dragTimer=0
@@ -289,7 +304,7 @@ function setupMap(){
   })
  }
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{if(!drag)return;draggingMap=false;drag=null;resetPan=setTimeout(centerMap,6500)}
- $('.road').textContent='回到当前位置';$('.road').onclick=centerMap
+ $('.road').textContent=lang('回到当前位置','Recenter');$('.road').onclick=centerMap
  $('.compass').onclick=()=>{north=!north;options.north=north;saveOptions();centerMap()}
  $('.limit').style.visibility='hidden'
  north=!!options.north
@@ -305,7 +320,7 @@ function renderRoads(time=performance.now()){
  const course=camera?camera.heading:heading
  const angle=north?0:-course,rad=angle*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad)
  main.classList.toggle('north',north)
- const speedText=speed==null?'–':String(speed)
+ const speedText=speed==null?'–':String(options.miles?Math.round(speed/1.609344):speed)
  if($('.num').textContent!==speedText)$('.num').textContent=speedText
  c.clearRect(0,0,1280,720)
  const x=397+panX,y=316+panY
@@ -362,12 +377,13 @@ function renderRoads(time=performance.now()){
    }
   }
  }
- if(lat==null&&fix&&fix[7]!=null){
+ if(fix&&(lat==null||!geometry)){
   c.save();c.fillStyle=dark?'#172131':'#ffffff';c.fillRect(234,500,326,40)
   c.font='18px sans-serif';c.textAlign='center';c.fillStyle=dark?'#e0ebfa':'#43546d'
-  c.fillText(fix[4],397,527);c.restore()
+  const hint=localStatus(fix[4])
+  c.fillText(hint||'',397,527,312);c.restore()
  }
- if(lat!=null){
+ if(lat!=null&&(!$('#emptyMap')||$('#emptyMap').hidden)){
   c.save();c.translate(x,y);c.rotate((north?course:0)*Math.PI/180)
   c.beginPath();c.arc(0,0,33,0,Math.PI*2);c.fillStyle='#087aff';c.fill();c.strokeStyle='white';c.lineWidth=4;c.stroke()
   c.fillStyle='white';c.beginPath()

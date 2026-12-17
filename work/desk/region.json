@@ -1,0 +1,20 @@
+{
+  "id": "au",
+  "storage": "",
+  "center": [-34.9285, 138.6007],
+  "download": {
+    "map": "https://download.mapsforge.org/maps/v5/australia-oceania/australia.map",
+    "mapName": "全澳",
+    "limitName": "大陆限速",
+    "samples": [[-33.8688,151.2093],[-37.8136,144.9631],[-35.2809,149.13],[-27.4698,153.0251],[-31.9523,115.8613],[-42.8821,147.3272],[-12.4634,130.8456]],
+    "base": "https://download.geofabrik.de/australia-oceania/australia/",
+    "regions": [
+      ["south-australia","南澳",[-38.3,-25.9,128.9,141.1]],
+      ["northern-territory","北领地",[-26.1,-9,128.9,138.1]],
+      ["western-australia","西澳",[-35.5,-13,112,129.1]],
+      ["queensland","昆州",[-29.4,-9,137.9,154]],
+      ["new-south-wales","新州及首都领地",[-37.7,-27.9,140.9,154]],
+      ["victoria","维州",[-39.25,-33.9,140.9,150.2]]
+    ]
+  }
+}

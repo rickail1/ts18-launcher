@@ -54,7 +54,7 @@ def page(mixer=True):
     patch('function map(){','function map(){if(!inCar){')
     patch("$('.compass').innerHTML=", "}\n$('.compass').innerHTML=")
     patch('</style>',typography()+read('record.css')+read('system.css')+'</style>')
-    patch(s[s.index('let artOn='):s.index('const [name,artist,len]=tracks[song]')],visualizer()+'\nconst still=false\n'+read('display.js')+'\n'+read('navigation.js')+'\n'+read('system.js')+'\nfunction media(){\n')
+    patch(s[s.index('let artOn='):s.index('const [name,artist,len]=tracks[song]')],read('language.js')+'\n'+visualizer()+'\nconst still=false\n'+read('display.js')+'\n'+read('navigation.js')+'\n'+read('system.js')+'\nfunction media(){\n')
     patch('<div class="title">${name}<small>', '<div class="title"><b>${name}</b><small>')
     patch('${record()}','<div class="deck"><canvas width="176" height="176"></canvas></div>')
     patch(s[s.index("if($('.record')){"):s.index('updateProgress()\n}\nfunction skip')],'setAnimation()\n')
@@ -62,6 +62,9 @@ def page(mixer=True):
     patch('fit();map();orient(false);media();dock();toolbar()','if(inCar)play=false;fit();map();if(!inCar)orient(false);media();if(!inCar){dock();toolbar()}if(inCar)applyCar()')
     patch('updateProgress()\n}\nfunction skip','if(!inCar)updateProgress()\n}\nfunction skip')
     patch('setInterval(()=>{if(calling===2)','if(!inCar)setInterval(()=>{if(calling===2)')
+    patch('}蓝牙</div></div>', '}'+chr(36)+"{lang('蓝牙','Bluetooth')}</div></div>")
+    for zh,en in [('上一曲','Previous track'),('下一曲','Next track'),('播放或暂停','Play or pause')]:
+        s=s.replace('aria-label="'+zh+'"','aria-label="'+chr(36)+"{lang('"+zh+"','"+en+"')}"+'"')
     if mixer:
         groups="const groups=[['鼓点',{kickSize:'放大幅度 (px)',kickDecay:'回落时间 (ms)',kickGate:'触发门槛'}],['频谱条',{audiocount:'条数',barwidth:'条宽',barheight:'条高',baropacity:'不透明度',resposive:'响应速度'}],['内圈与旋转',{ringradius:'内圈半径 (px)',autobarsrotate:'自动旋转',autobarsrotatespeed:'转速 (°/秒)'}]]"
         ranges={**bar_ranges,**beat_ranges}
@@ -75,6 +78,8 @@ if __name__=='__main__':
     live=result.replace('<span class="num">58</span>','<span class="num">–</span>').replace('<div class="limit" aria-label="示例限速 60">60','<div class="limit" style="visibility:hidden" aria-label="限速">')
     live=live.replace('<script>',"""<script>
 document.querySelector("main").style.visibility="hidden";
-setTimeout(()=>{if(!window.deskLoaded)document.body.innerHTML='<p>桌面启动失败，请使用系统默认桌面设置返回原厂桌面。</p><button onclick="Vehicle.action(&quot;homes&quot;)">打开默认桌面设置</button>'},8000)
+setTimeout(()=>{if(!window.deskLoaded)document.body.innerHTML=(typeof Vehicle!=="undefined"&&Vehicle.english&&Vehicle.english())?'<p>Launcher failed to start.</p><button onclick="Vehicle.action(&quot;homes&quot;)">Choose default launcher</button>':'<p>桌面启动失败，请使用系统默认桌面设置返回原厂桌面。</p><button onclick="Vehicle.action(&quot;homes&quot;)">打开默认桌面设置</button>'},8000)
 """,1).replace("if(inCar)applyCar()","if(inCar&&typeof Vehicle!=='undefined'){applyCar();window.deskLoaded=true;main.style.visibility='visible'}")
-    build('desk','TS18-Desk',[*desk.glob('*.java'),'work/probe/CloudCaption.java'],live)
+    from region import prepare
+    region=prepare()
+    build('desk','TS18-Desk',[*desk.glob('*.java'),'work/probe/CloudCaption.java',region],live)

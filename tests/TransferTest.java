@@ -6,6 +6,7 @@ import java.nio.file.*;
 
 public class TransferTest implements MapTransfer.Network {
  final byte[] bytes=new byte[1000000];
+ long advertised=bytes.length;
  String digest;
  int offset,available;
  String tag="\"a\"";
@@ -22,7 +23,7 @@ public class TransferTest implements MapTransfer.Network {
     if(key.equals("Content-Range"))return "bytes "+offset+"-999999/1000000";
     return null;
    }
-   public long getContentLengthLong(){return bytes.length;}
+   public long getContentLengthLong(){return advertised;}
    public InputStream getInputStream()throws IOException{
     if(link.endsWith("md5"))return new ByteArrayInputStream(digest.getBytes("US-ASCII"));
     assert ("bytes="+offset+"-999999").equals(getRequestProperty("Range"));
@@ -36,6 +37,11 @@ public class TransferTest implements MapTransfer.Network {
   try{
    new Random(4).nextBytes(bytes);Files.write(part.toPath(),bytes);
    digest=MapTransfer.digest(part,"MD5");Files.delete(part.toPath());
+   advertised=5000000001L;
+   assert new MapTransfer(this,"https://test.invalid/sample.map",false).size==advertised;
+   advertised=800000001L;
+   assert new MapTransfer(this,"https://test.invalid/region-latest.osm.pbf",true).size==advertised;
+   advertised=bytes.length;
    MapTransfer t=new MapTransfer(this,"https://test.invalid/region-latest.osm.pbf",true);
    available=456789;
    try{t.fetch(part);throw new AssertionError();}catch(EOFException expected){}

@@ -17,13 +17,12 @@ final class Vehicle implements LocationListener {
  final Offline maps;
  final SharedPreferences prefs;
  Location last;
- volatile SpeedLimits limits;
  final SpeedLimits.Filter confirmed=new SpeedLimits.Filter();
  int limit;
  int limitFor(Location l,Integer speed){
   if(speed==null||speed<8||!l.hasBearing()||
      (l.hasBearingAccuracy()&&!(l.getBearingAccuracyDegrees()<=25)))return 0;
-  return maps.match(limits,l.getLatitude(),l.getLongitude(),l.getBearing(),l.getAccuracy());
+  return maps.match(l.getLatitude(),l.getLongitude(),l.getBearing(),l.getAccuracy());
  }
  float heading=Float.NaN;
  boolean listening,ready;
@@ -41,14 +40,6 @@ final class Vehicle implements LocationListener {
   if(loaded||!h.live||!ready)return;
   loaded=true;
   maps.prepare();
-  h.worker.execute(()->{
-   try(android.content.res.AssetFileDescriptor asset=h.getAssets().openFd("limits.bin");
-       java.io.FileInputStream file=asset.createInputStream()){
-    limits=new SpeedLimits(file.getChannel().map(java.nio.channels.FileChannel.MapMode.READ_ONLY,
-      asset.getStartOffset(),asset.getLength()));
-   }
-   catch(java.io.IOException | RuntimeException ex){h.handler.post(()->lastProblem="离线限速库不可用");}
-  });
  }
  void push(String fn,Object... fields){h.js(fn,new JSONArray(Arrays.asList(fields)).toString());}
  void start(){
@@ -80,11 +71,15 @@ final class Vehicle implements LocationListener {
        (mapCenter==null||cached.getElapsedRealtimeNanos()>mapCenter.getElapsedRealtimeNanos()))mapCenter=cached;
    }catch(RuntimeException ignored){}
   }
-  double y=-34.9285,x=138.6007;
-  boolean cached=mapCenter!=null&&(maps.active.exists()||
-   (mapCenter.getLatitude()>-35.389&&mapCenter.getLatitude()<-34.471&&mapCenter.getLongitude()>138.34&&mapCenter.getLongitude()<139.064));
-  if(cached){y=mapCenter.getLatitude();x=mapCenter.getLongitude();}
-  push("position",null,null,null,null,reason+(cached?" · 上次位置":" · 阿德莱德预览"),null,0,y,x);
+  LocalMaps info=maps.local;
+  if(!maps.hasMap()||(!maps.online&&info==null)){
+   push("position",null,null,null,null,reason,null,0,null,null);
+   return;
+  }
+  boolean cached=mapCenter!=null&&(maps.online||info.box.contains(mapCenter.getLatitude(),mapCenter.getLongitude()));
+  double y=cached?mapCenter.getLatitude():maps.online?Region.CENTER[0]:info.center.latitude;
+  double x=cached?mapCenter.getLongitude():maps.online?Region.CENTER[1]:info.center.longitude;
+  push("position",null,null,null,null,reason+(cached?" · 上次位置":" · 预览"),null,0,y,x);
   maps.request(y,x);
  }
  final Runnable tick=new Runnable(){public void run(){
@@ -132,7 +127,7 @@ final class Vehicle implements LocationListener {
   }
   Integer speed=l.hasSpeed()?Fix.speed(l.getSpeed(),l.getAccuracy(),l.hasSpeedAccuracy()?l.getSpeedAccuracyMetersPerSecond():0):null;
   limit=confirmed.update(fixAt,SystemClock.elapsedRealtime()-fixAt<=2200?limitFor(l,speed):0);
-  push("position",l.getLatitude(),l.getLongitude(),speed,Float.isNaN(heading)?null:heading,maps.active.exists()?"道路匹配中":"内置地图范围外或加载中",l.getAccuracy(),limit,null,null,fixAt,SystemClock.elapsedRealtime()-fixAt,fixAt-headingAt<=2000);
+  push("position",l.getLatitude(),l.getLongitude(),speed,Float.isNaN(heading)?null:heading,maps.hasMap()?"道路匹配中":"未导入地图",l.getAccuracy(),limit,null,null,fixAt,SystemClock.elapsedRealtime()-fixAt,fixAt-headingAt<=2000);
   maps.request(l.getLatitude(),l.getLongitude());
  }
  void snapshot(){
@@ -141,11 +136,11 @@ final class Vehicle implements LocationListener {
  void health(){
   ConnectivityManager cm=h.getSystemService(ConnectivityManager.class);
   NetworkCapabilities cap=cm.getNetworkCapabilities(cm.getActiveNetwork());
-  push("health",bt,cap!=null&&cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),bound!=null,maps.status,packets,fixes,errors,lastProblem+"　GPS 回调 "+callbacks+" · "+gpsState,light,source,h.mix!=null,maps.prefs.getBoolean("auto",false),tuner.diagnostic());
+  push("health",bt,cap!=null&&cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),bound!=null,maps.status,packets,fixes,errors,lastProblem+"　GPS 回调 "+callbacks+" · "+gpsState,light,source,h.mix!=null,maps.prefs.getBoolean("auto",false),tuner.diagnostic(),maps.online,maps.localRoad.isFile(),maps.localGrid.isFile(),maps.fetching.get(),maps.active.isFile());
  }
  void call(int state,String name,String number){
   if(state<0||state>3)return;
-  calls=state;caller=state==0?"":name==null||name.trim().isEmpty()?number==null?"未知来电":number:name;
+  calls=state;caller=state==0?"":name==null||name.trim().isEmpty()?number==null?(h.english()?"Unknown caller":"未知来电"):number:name;
   push("callEvent",calls,caller);
  }
  final BroadcastReceiver rx=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
@@ -210,8 +205,15 @@ final class Vehicle implements LocationListener {
     case "homes":settings(Settings.ACTION_HOME_SETTINGS);return;
     case "location":settings(Settings.ACTION_LOCATION_SOURCE_SETTINGS);return;
     case "permissions":try{h.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+h.getPackageName())));}catch(Exception ignored){}return;
+    case "language":
+     if(maps.fetching.get()){h.notifyUser(h.english()?"Wait for the map operation to finish":"请等待地图任务完成");return;}
+     h.getPreferences(0).edit().putBoolean("english",!h.english()).apply();
+     ready=false;h.web.reload();return;
+    case "roadFile":maps.picker.pick(true);return;
+    case "limitFile":maps.picker.pick(false);return;
+    case "removeRoad":case "removeLimits":case "removeSource":maps.picker.confirm(key);return;
     case "update":maps.check(true);health();return;
-    case "auto":boolean val=!maps.prefs.getBoolean("auto",false);maps.prefs.edit().putBoolean("auto",val).apply();if(val){maps.checked=0;maps.check(false);}health();return;
+    case "auto":if(!maps.online)return;boolean val=!maps.prefs.getBoolean("auto",false);maps.prefs.edit().putBoolean("auto",val).apply();if(val){maps.checked=0;maps.check(false);}health();return;
     case "carSettings":settings(Settings.ACTION_SETTINGS);return;
    }
    if(source==1&&key.startsWith("station:")&&key.matches("station:[0-9]{3,5}")){
@@ -221,10 +223,11 @@ final class Vehicle implements LocationListener {
     return;
    }
    int code="answer".equals(key)&&calls==1?20:"hang".equals(key)&&calls>0?21:"radioNext".equals(key)&&source==1?13:"radioPrev".equals(key)&&source==1?14:"radioBand".equals(key)&&source==1?18:"presetNext".equals(key)&&source==1?11:"presetPrev".equals(key)&&source==1?12:0;
-   IBinder s=bound;if(code!=0&&s!=null)h.worker.execute(()->{if(s==bound)transact(s,code);});else h.notifyUser("原厂服务或音源尚未就绪");
+   IBinder s=bound;if(code!=0&&s!=null)h.worker.execute(()->{if(s==bound)transact(s,code);});else h.notifyUser(h.english()?"Service or source not ready":"原厂服务或音源尚未就绪");
   });
  }
- void settings(String a){try{h.startActivity(new Intent(a));}catch(RuntimeException e){h.notifyUser("请在系统设置中打开此项");}}
+ void settings(String a){try{h.startActivity(new Intent(a));}catch(RuntimeException e){h.notifyUser(h.english()?"Open this option in system settings":"请在系统设置中打开此项");}}
+ @JavascriptInterface public boolean english(){return h.english();}
  @JavascriptInterface public String getPrefs(){return prefs.getString("shortcuts","{}");}
  @JavascriptInterface public boolean savePrefs(String value){return value.length()<8192&&prefs.edit().putString("shortcuts",value).commit();}
  @JavascriptInterface public void apps(){launcher.refresh();}
