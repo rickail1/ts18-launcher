@@ -1,61 +1,67 @@
 # TS18 Launcher
 
-[简体中文](README_CN.md) · [Download APK](https://github.com/rickail1/ts18-launcher/releases) · [Changelog](CHANGELOG.md)
+[简体中文](README_CN.md) · [Download the APK](https://github.com/rickail1/ts18-launcher/releases) · [Changelog](CHANGELOG.md)
 
-## Home screen and dock
+TS18 Launcher is a home screen for TS18 Android head units. Keep your map in view while you change tracks, tune the radio or answer a call. You can customize the dock at the bottom of the screen with the apps you use most.
 
-You can replace the shortcuts along the bottom with other apps.
+![Day mode in central Adelaide with a street map, speed, speed limit and synced lyrics](docs/en/day.png)
 
-![Day mode showing central Adelaide, speed, the advisory speed limit and Bluetooth lyrics](docs/en/day.png)
+## Music, radio and calls
 
-## Bluetooth music, radio and calls
+**Bluetooth music**
 
-**Bluetooth music**　When you play music on your phone, the launcher shows the song title, artist and playback progress. If the head unit receives lyrics, it displays one line at a time in sync with the music. Tap play to pause or resume, or use the left and right buttons to change tracks. Adjust the spectrum bars, rotation speed and beat effects under **Settings → Visualizer**.
+When you stream music from your phone, you’ll see the track title, artist and playback progress on the home screen. If your head unit receives lyrics, they appear one line at a time, in sync with the music.
 
-**Night mode**　Tap the clock in the top left to switch between day and night colours. If your head unit receives the headlight signal, choose **Headlights** under **Settings → Theme**.
+Tap the centre button to play or pause. Use the buttons on either side to skip tracks. Under **Settings → Visualizer**, you can adjust the spectrum bars, change how fast the ring spins and set how strongly it pulses to the beat.
 
-![Night mode with a dark map and music visualizer](docs/en/night.png)
+**Night mode**
 
-**Radio**　Switch to the radio and the music card becomes a tuner. Tap the band button to switch between FM and AM. Use the left and right buttons to seek stations.
+Tap the clock in the top left to switch between day and night mode. If your head unit can tell when the headlights are on, set **Settings → Theme** to **Headlights** to switch automatically.
 
-![FM tuner showing the current frequency, a scrollable row of presets and seek buttons](docs/en/radio.png)
+![Night mode with a dark map and a music visualizer](docs/en/night.png)
 
-**Bluetooth calls**　Answer and decline buttons appear when a call comes in.
+**Radio**
 
-![Home screen with controls for an incoming call](docs/en/call.png)
+When you switch to the radio, the tuner takes the place of the music player. Tap the band selector to switch between FM and AM. Use the arrows to find the previous or next station.
 
-The positions, speeds, speed limits, music, stations and calls shown above are simulated.
+![FM radio with the current frequency, a scrollable row of presets and seek buttons](docs/en/radio.png)
 
-## Installation and first use
+**Bluetooth calls**
 
-1. Download the APK from [Releases](https://github.com/rickail1/ts18-launcher/releases), copy it to the head unit and install it.
-2. New installations start in English. To switch to Chinese, go to **Settings → Language**.
-3. Grant the requested permissions. Location provides your position and speed. The audio recording permission powers the visualizer bars.
+Answer or decline incoming calls from the banner at the top of the screen.
 
-## Import your own offline maps
+![Incoming call banner with answer and decline buttons above the map](docs/en/call.png)
 
-The APK comes without maps. You can add road maps and speed limits separately.
+The screenshots use sample locations, speeds, speed limits, tracks, radio stations and calls.
 
-| What you want to see | File to prepare | Under Settings → Offline maps |
+## Getting started
+
+1. Download the APK from [Releases](https://github.com/rickail1/ts18-launcher/releases), copy it to your head unit and install it.
+2. The launcher opens in English on first use. To switch to Chinese, go to **Settings → Language**.
+3. Grant the requested permissions. The launcher uses your location to show your position and speed. It needs Android’s audio recording permission to animate the visualizer in time with the music.
+
+## Offline maps
+
+Maps aren’t bundled with the app. You can start with a road map and add speed limits later.
+
+Save the files to a USB drive or your head unit’s internal storage. Open **Settings → Offline maps**, then choose the import option for each file.
+
+| To display | File you’ll need | Tap |
 | --- | --- | --- |
-| Roads, street names and your position | A [Mapsforge](https://download.mapsforge.org/maps/v5/) `.map` file | Import map |
-| Advisory speed limits | An OpenStreetMap `.osm.pbf` file for the same area, available from [Geofabrik](https://download.geofabrik.de/) | Import speed limits |
+| Roads, street names and your location | A [Mapsforge](https://download.mapsforge.org/maps/v5/) `.map` file for your area | **Import map** |
+| Speed limits | An OpenStreetMap `.osm.pbf` file covering the same area, available from [Geofabrik](https://download.geofabrik.de/) | **Import speed limits** |
 
-![Offline maps with separate import buttons and a speed unit selector](docs/en/import.png)
+![Offline map settings with separate import buttons for maps and speed limits and a choice of km/h or mph](docs/en/import.png)
 
-Put the files on a USB drive or in the head unit’s local storage. Select each file separately in the file picker. Once the import succeeds, you can unplug the drive or delete the original files.
-
-The launcher keeps its own copies of the data. You can replace or remove each dataset independently.
+Once the import finishes, you can unplug the USB drive or delete the original files. The launcher stores the data on your head unit, so you can replace or remove the map and speed limits independently.
 
 ## Compatibility
 
-TS18 Launcher is designed for TS18 Android head units and requires Android 10 or later.
+TS18 Launcher requires a **TS18 head unit running Android 10 or later**. You’ll also need a file manager to import maps.
 
-Bluetooth media, lyrics, calls, headlight integration, radio and audio effects depend on services already installed on the head unit, usually supplied by the factory firmware.
+Support for Bluetooth audio, lyrics, calls, automatic night mode, radio and sound effects depends on the services your head unit provides. These usually come with the factory firmware.
 
-File import requires a working file manager.
-
-Use your vehicle’s speedometer for speed and follow posted speed limits.
+Rely on your vehicle’s speedometer and follow posted speed limits.
 
 [Build and test locally](BUILD.md) · [Third-party resources](THIRD_PARTY.md) · [MIT licence](LICENSE)
 
